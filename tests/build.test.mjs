@@ -511,12 +511,47 @@ test('outDir guard refuses dangerous targets', async () => {
   for (const out of ['/home/me/site/dist', '/tmp/site-out']) assert.equal(outDirProblem(out, protectedPaths), null, out);
 });
 
-test('a build empties the output folder, but a content error leaves it alone', async () => {
+test('a build refuses a non-empty folder that is not a previous build, and leaves it untouched', async () => {
+  const outDir = await tempDir('not-a-build-');
+  await fs.writeFile(path.join(outDir, 'notes.txt'), 'mine');
+  await fs.mkdir(path.join(outDir, 'drafts'));
+  await fs.writeFile(path.join(outDir, 'drafts', 'plan.md'), 'also mine');
+  const real = await fs.realpath(outDir);
+  await assert.rejects(buildSite({ contentDir: FIXTURE, outDir }), (err) => {
+    assert.match(err.message, /^Refusing/);
+    assert.ok(err.message.includes(real), `names the folder: ${err.message}`);
+    assert.match(err.message, /not a previous build output/);
+    return true;
+  });
+  assert.deepEqual((await fs.readdir(outDir, { recursive: true })).sort(), ['drafts', 'drafts/plan.md', 'notes.txt']);
+  assert.equal(await fs.readFile(path.join(outDir, 'notes.txt'), 'utf8'), 'mine');
+  assert.equal(await fs.readFile(path.join(outDir, 'drafts', 'plan.md'), 'utf8'), 'also mine');
+
+  // A file in place of the folder is not emptied either.
+  const file = path.join(outDir, 'notes.txt');
+  await assert.rejects(buildSite({ contentDir: FIXTURE, outDir: file }), /Refusing/);
+  assert.equal(await fs.readFile(file, 'utf8'), 'mine');
+});
+
+test('an empty or missing output folder is built into and marked', async () => {
+  const empty = await tempDir('empty-out-');
+  await buildSite({ contentDir: FIXTURE, outDir: empty });
+  const missing = path.join(await tempDir('missing-out-'), 'not', 'yet');
+  await buildSite({ contentDir: FIXTURE, outDir: missing });
+  for (const outDir of [empty, missing]) {
+    assert.ok(await exists(path.join(outDir, 'index.html')), outDir);
+    assert.ok(await exists(path.join(outDir, '.site-build')), `${outDir} has the build marker`);
+  }
+});
+
+test('a previous build is emptied and rebuilt, but a content error leaves it alone', async () => {
   const outDir = await tempDir('out-');
+  await buildSite({ contentDir: FIXTURE, outDir });
   await fs.writeFile(path.join(outDir, 'stale.txt'), 'old');
   await buildSite({ contentDir: FIXTURE, outDir });
   assert.equal(await exists(path.join(outDir, 'stale.txt')), false);
   assert.ok(await exists(path.join(outDir, 'index.html')));
+  assert.ok(await exists(path.join(outDir, '.site-build')));
 
   const empty = await tempDir('empty-');
   await assert.rejects(
@@ -552,4 +587,11 @@ test('the command line prints a summary line and exits 1 on a content error', as
     (err) => err.code === 1 && /site\.json: file not found/.test(err.stderr),
   );
   await assert.rejects(exec('--content', empty, '--out', empty), (err) => err.code === 1 && /Refusing/.test(err.stderr));
+  const occupied = await tempDir('occupied-');
+  await fs.writeFile(path.join(occupied, 'keep.txt'), 'keep');
+  await assert.rejects(
+    exec('--content', FIXTURE, '--out', occupied),
+    (err) => err.code === 1 && /not a previous build output/.test(err.stderr),
+  );
+  assert.deepEqual(await fs.readdir(occupied), ['keep.txt']);
 });
