@@ -50,6 +50,16 @@ test('activeSectionIndex picks the last panel at the end of the track', () => {
   assert.equal(activeSectionIndex(4500, 900, [0, 1200, 4800], 4500), 2);
 });
 
+test('activeSectionIndex counts a last panel that starts beyond the end as starting at the end', () => {
+  const starts = [0, 1518, 3320, 4759, 10169];
+  assert.equal(activeSectionIndex(9700, 1440, starts, 9732), 4);
+  assert.equal(activeSectionIndex(8000, 1440, starts, 9732), 3);
+  // A third of a viewport short of the end, the short last panel is already current.
+  assert.equal(activeSectionIndex(9600, 1440, starts, 9732), 4);
+  assert.equal(activeSectionIndex(9252, 1440, starts, 9732), 4);
+  assert.equal(activeSectionIndex(9251, 1440, starts, 9732), 3);
+});
+
 test('visibleRange gives the visible stretch as fractions of the whole track', () => {
   assert.deepEqual(visibleRange(0, 1000, 3000), { start: 0, size: 0.25 });
   assert.deepEqual(visibleRange(3000, 1000, 3000), { start: 0.75, size: 0.25 });

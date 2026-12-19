@@ -3,6 +3,11 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 
 const CSS_FILE = new URL('../assets/css/site.css', import.meta.url);
+const SCRIPT_FILE = new URL('../assets/js/site.mjs', import.meta.url);
+
+// Horizontal mode needs a wide and a tall enough window; anything else reads as one column.
+const HORIZONTAL = '(min-width: 960px) and (min-height: 600px)';
+const VERTICAL = '(max-width: 959.98px), (max-height: 599.98px)';
 
 /** Index of the `}` that closes the block whose `{` is at `open`. */
 function closingBrace(css, open) {
@@ -175,12 +180,31 @@ test('labels are uppercase mono with tracking', () => {
 });
 
 test('track scrolls natively in horizontal mode', () => {
-  const track = rules.filter((rule) => rule.media.includes('(min-width: 960px)') && selectors(rule).includes('.track'));
-  assert.ok(track.length > 0, 'a .track rule inside (min-width: 960px)');
+  const track = rules.filter((rule) => rule.media === HORIZONTAL && selectors(rule).includes('.track'));
+  assert.ok(track.length > 0, `a .track rule inside ${HORIZONTAL}`);
   const get = (prop) => track.map((rule) => value(rule, prop)).filter(Boolean).at(-1);
   assert.equal(get('overflow-x'), 'auto');
   assert.equal(get('overflow-y'), 'hidden');
   assert.equal(get('scroll-snap-type'), 'x proximity');
+});
+
+test('horizontal mode needs both width and height, in the stylesheet and the script', () => {
+  const media = [...new Set(rules.map((rule) => rule.media))];
+  assert.ok(media.includes(HORIZONTAL), HORIZONTAL);
+  assert.ok(media.includes(VERTICAL), VERTICAL);
+  for (const condition of media) {
+    if (condition.includes('960px')) assert.equal(condition, HORIZONTAL);
+    if (condition.includes('959.98px')) assert.ok(condition.includes('(max-height: 599.98px)'), condition);
+  }
+  // The two-column contact sheet: vertical mode from 600px wide, short wide windows included.
+  const twoColumns = rules.filter((rule) => selectors(rule).includes('.contact-sheet') && value(rule, 'grid-template-columns'));
+  assert.deepEqual(
+    twoColumns.map((rule) => rule.media),
+    ['(min-width: 600px) and (max-width: 959.98px), (min-width: 600px) and (max-height: 599.98px)'],
+  );
+  const script = fs.readFileSync(SCRIPT_FILE, 'utf8');
+  assert.ok(script.includes(`matchMedia('${HORIZONTAL}')`), 'site.mjs uses the same query');
+  assert.ok(!/matchMedia\('\(min-width: 960px\)'\)/.test(script), 'site.mjs has no width-only query');
 });
 
 test('reduced motion is respected', () => {

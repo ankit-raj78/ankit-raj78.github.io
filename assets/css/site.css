@@ -12,7 +12,7 @@
   color-scheme: light;
 }
 
-/* Layout: one vertical column below 960px; from 960px the home panels scroll sideways in .track between a fixed masthead and tick scale. */
+/* Layout: in a window at least 960px wide and 600px tall the home panels scroll sideways in .track between a fixed masthead and tick scale; anything narrower or shorter gets one vertical column. */
 
 /* ---------- Base ---------- */
 
@@ -375,9 +375,9 @@ b {
   display: none;
 }
 
-/* ---------- Vertical home (below 960px) ---------- */
+/* ---------- Vertical home (below 960px wide or 600px tall) ---------- */
 
-@media (max-width: 959.98px) {
+@media (max-width: 959.98px), (max-height: 599.98px) {
   .panel {
     padding: 3rem var(--gutter);
   }
@@ -456,8 +456,8 @@ b {
   }
 }
 
-/* Two columns: the right column sits lower. */
-@media (min-width: 600px) and (max-width: 959.98px) {
+/* Two columns from 600px wide in vertical mode: the right column sits lower. */
+@media (min-width: 600px) and (max-width: 959.98px), (min-width: 600px) and (max-height: 599.98px) {
   .contact-sheet {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     align-items: start;
@@ -469,9 +469,9 @@ b {
   }
 }
 
-/* ---------- Horizontal home (960px and up) ---------- */
+/* ---------- Horizontal home (960px wide and 600px tall, and up) ---------- */
 
-@media (min-width: 960px) {
+@media (min-width: 960px) and (min-height: 600px) {
   html,
   body {
     height: 100%;

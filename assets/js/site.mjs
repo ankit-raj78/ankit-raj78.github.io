@@ -1,6 +1,7 @@
-// Home page behaviour: sideways scrolling with the wheel and the keyboard from 960px,
-// and the active section and progress ticks at every width. The maths lives in
-// scroller.mjs. Nav links stay plain anchors; the browser scrolls them.
+// Home page behaviour: sideways scrolling with the wheel and the keyboard in a window at
+// least 960px wide and 600px tall, and the active section and progress ticks at every
+// size. The maths lives in scroller.mjs. Nav links stay plain anchors; the browser
+// scrolls them.
 import {
   nextScrollPosition,
   activeSectionIndex,
@@ -17,7 +18,8 @@ function init(track) {
   const panels = [...track.querySelectorAll(':scope > .panel')];
   if (panels.length === 0) return;
 
-  const wide = window.matchMedia('(min-width: 960px)');
+  // The same query as the horizontal layout in site.css.
+  const horizontal = window.matchMedia('(min-width: 960px) and (min-height: 600px)');
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   const links = [...document.querySelectorAll('[data-section]')];
   // Each scale section is sized by the panel its link points at.
@@ -37,7 +39,7 @@ function init(track) {
 
   function update() {
     frame = 0;
-    if (wide.matches) {
+    if (horizontal.matches) {
       const position = track.scrollLeft;
       const viewport = track.clientWidth;
       const max = maxPosition();
@@ -87,7 +89,7 @@ function init(track) {
   track.addEventListener(
     'wheel',
     (e) => {
-      if (!wide.matches || !shouldHandleWheel(e)) return;
+      if (!horizontal.matches || !shouldHandleWheel(e)) return;
       const left = wheelToHorizontal(e, track.clientWidth);
       if (left === 0) return;
       e.preventDefault();
@@ -98,7 +100,7 @@ function init(track) {
   );
 
   document.addEventListener('keydown', (e) => {
-    if (!wide.matches || e.defaultPrevented || !shouldHandleKey(e)) return;
+    if (!horizontal.matches || e.defaultPrevented || !shouldHandleKey(e)) return;
     const left = nextScrollPosition(e.key, {
       position: track.scrollLeft,
       viewport: track.clientWidth,
@@ -111,8 +113,8 @@ function init(track) {
     track.scrollTo({ left, behavior: behavior() });
   });
 
-  // Crossing 960px swaps the scroller, which loses the position, so put the active panel back in view.
-  wide.addEventListener('change', () => {
+  // Switching between the layouts swaps the scroller, which loses the position, so put the active panel back in view.
+  horizontal.addEventListener('change', () => {
     panels[current].scrollIntoView({ behavior: 'instant', block: 'start', inline: 'start' });
     update();
   });

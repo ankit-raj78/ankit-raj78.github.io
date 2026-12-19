@@ -50,7 +50,8 @@ export function nextScrollPosition(key, { position, viewport, max, starts, shift
 /**
  * Index of the panel to mark as current: the last one whose start is within a third of
  * a viewport ahead of the position, and always the last one at the very end of the
- * track, where a short last panel could never get that far.
+ * track. A start beyond `max`, as a short last panel has, counts as `max`, the
+ * furthest the track can bring it.
  * @param {number} position
  * @param {number} viewport
  * @param {number[]} starts Panel start positions in order.
@@ -59,7 +60,7 @@ export function nextScrollPosition(key, { position, viewport, max, starts, shift
  */
 export function activeSectionIndex(position, viewport, starts, max) {
   if (position >= max - 1) return Math.max(0, starts.length - 1);
-  const index = starts.findLastIndex((start) => start <= position + viewport / 3);
+  const index = starts.findLastIndex((start) => Math.min(start, max) <= position + viewport / 3);
   return Math.max(0, index);
 }
 
