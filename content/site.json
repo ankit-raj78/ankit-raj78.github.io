@@ -1,0 +1,107 @@
+{
+  "person": {
+    "name": "Ankit Raj",
+    "tagline": "Software engineer by trade, adventurer and traveler by nature.",
+    "role": "Software engineer",
+    "affiliation": { "name": "Scam AI", "url": "https://scam.ai" },
+    "email": "ankit@scam.ai"
+  },
+  "links": [
+    { "label": "ORCID", "url": "https://orcid.org/0000-0003-1093-8679", "text": "0000-0003-1093-8679" },
+    { "label": "LinkedIn", "url": "https://www.linkedin.com/in/ankit-raj-aa190817b/", "text": "ankit-raj-aa190817b" },
+    { "label": "GitHub", "url": "https://github.com/ankit-raj78", "text": "ankit-raj78" }
+  ],
+  "about": [
+    "Software engineer by trade, adventurer and traveler by nature. I love art and photography.",
+    "I work at Scam AI, which detects deepfakes, forged documents and AI-generated media."
+  ],
+  "work": [
+    {
+      "title": "Health-facility data in plain English",
+      "year": 2026,
+      "stack": "Python · DuckDB · Streamlit",
+      "summary": "Ten Indian government health-facility datasets, profiled and merged into one DuckDB database you can query in plain English. The model writes the SQL and DuckDB produces the numbers, so every answer shows the query behind it.",
+      "url": "https://github.com/ankit-raj78/nha-healthcare-dashboard"
+    },
+    {
+      "title": "SyncSphere",
+      "year": 2025,
+      "stack": "TypeScript",
+      "summary": "A platform where musicians find collaborators and make music together: AI matching by style, real-time mixing, stem separation and an in-browser studio.",
+      "url": "https://github.com/ankit-raj78/synxSphere"
+    },
+    {
+      "title": "Caching HTTP proxy",
+      "year": 2025,
+      "stack": "C++ · Docker",
+      "summary": "An HTTP/1.1 proxy with a thread per connection, a thread-safe LRU cache that follows RFC 7234 (Cache-Control, ETag, Last-Modified), and HTTPS tunnelling through CONNECT. Built with a partner.",
+      "url": "https://github.com/ankit-raj78/Ride-Sharing-App"
+    },
+    {
+      "title": "Thread-safe malloc",
+      "year": 2025,
+      "stack": "C",
+      "summary": "A best-fit memory allocator in two versions, one guarded by a mutex and one built on thread-local free lists, with block splitting and coalescing of adjacent free blocks.",
+      "url": "https://github.com/ankit-raj78/project2"
+    },
+    {
+      "title": "Cache service",
+      "year": 2025,
+      "stack": "Go · Docker",
+      "summary": "An HTTP service that recommends a caching strategy on request and provisions caches as background jobs, returning a job ID.",
+      "url": "https://github.com/ankit-raj78/cache_jokes"
+    }
+  ],
+  "journeys": [
+    {
+      "slug": "sample-journey-one",
+      "title": "Sample journey: replace this with a real trip",
+      "date": "2026-03-14",
+      "tags": ["sample", "trek"],
+      "excerpt": "Placeholder text showing where a trip's opening lines go. It never appears on the public site.",
+      "lead": {
+        "src": "samples/frame-01.svg",
+        "alt": "Sample frame 01, a flat slate-blue placeholder",
+        "width": 2400,
+        "height": 1350
+      },
+      "draft": true
+    },
+    {
+      "slug": "sample-journey-two",
+      "title": "Another sample journey",
+      "date": "2025-11-02",
+      "tags": ["sample", "city"],
+      "excerpt": "Placeholder text showing where a trip's opening lines go. It never appears on the public site.",
+      "lead": {
+        "src": "samples/frame-02.svg",
+        "alt": "Sample frame 02, a flat sand placeholder",
+        "width": 2400,
+        "height": 1350
+      },
+      "draft": true
+    }
+  ],
+  "photoGroups": [
+    {
+      "place": "Sample place A",
+      "draft": true,
+      "photos": [
+        { "src": "samples/frame-03.svg", "alt": "Sample frame 03, a flat moss placeholder", "width": 1200, "height": 1600, "date": "2026-03", "coords": "00.0000° N, 00.0000° E" },
+        { "src": "samples/frame-04.svg", "alt": "Sample frame 04, a flat fog placeholder", "width": 1600, "height": 1067, "date": "2026-03", "coords": "00.0000° N, 00.0000° E" },
+        { "src": "samples/frame-05.svg", "alt": "Sample frame 05, a flat dusk-blue placeholder", "width": 1200, "height": 1800, "date": "2026-03", "coords": "00.0000° N, 00.0000° E" },
+        { "src": "samples/frame-06.svg", "alt": "Sample frame 06, a flat stone placeholder", "width": 1400, "height": 1400, "date": "2026-03", "coords": "00.0000° N, 00.0000° E" },
+        { "src": "samples/frame-09.svg", "alt": "Sample frame 09, a flat sea-grey placeholder", "width": 3000, "height": 1000, "date": "2026-03", "coords": "00.0000° N, 00.0000° E" }
+      ]
+    },
+    {
+      "place": "Sample place B, a deliberately long place name to test wrapping",
+      "draft": true,
+      "photos": [
+        { "src": "samples/frame-07.svg", "alt": "Sample frame 07, a flat clay placeholder", "width": 1200, "height": 1600, "date": "2026-03", "coords": "00.0000° N, 00.0000° E" },
+        { "src": "samples/frame-08.svg", "alt": "Sample frame 08, a flat sage placeholder", "width": 1600, "height": 1067, "date": "2026-03", "coords": "00.0000° N, 00.0000° E" },
+        { "src": "samples/frame-10.svg", "alt": "Sample frame 10, a flat dune placeholder", "width": 1000, "height": 3000, "date": "2026-03", "coords": "00.0000° N, 00.0000° E" }
+      ]
+    }
+  ]
+}
