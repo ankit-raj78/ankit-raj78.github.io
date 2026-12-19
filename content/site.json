@@ -1,55 +1,318 @@
 {
   "person": {
     "name": "Ankit Raj",
-    "tagline": "Software engineer by trade, adventurer and traveler by nature.",
-    "role": "Software engineer",
-    "affiliation": { "name": "Scam AI", "url": "https://scam.ai" },
+    "tagline": "Engineer by trade, adventurer and traveler by nature.",
+    "role": "Head of Engineering",
+    "affiliation": {
+      "name": "Scam AI",
+      "url": "https://scam.ai"
+    },
     "email": "ankit@scam.ai"
   },
   "links": [
-    { "label": "ORCID", "url": "https://orcid.org/0000-0003-1093-8679", "text": "0000-0003-1093-8679" },
-    { "label": "LinkedIn", "url": "https://www.linkedin.com/in/ankit-raj-aa190817b/", "text": "ankit-raj-aa190817b" },
-    { "label": "GitHub", "url": "https://github.com/ankit-raj78", "text": "ankit-raj78" }
+    {
+      "label": "ORCID",
+      "url": "https://orcid.org/0000-0003-1093-8679",
+      "text": "0000-0003-1093-8679"
+    },
+    {
+      "label": "LinkedIn",
+      "url": "https://www.linkedin.com/in/ankit-raj-aa190817b/",
+      "text": "ankit-raj-aa190817b"
+    },
+    {
+      "label": "GitHub",
+      "url": "https://github.com/ankit-raj78",
+      "text": "ankit-raj78"
+    }
   ],
   "about": [
-    "Software engineer by trade, adventurer and traveler by nature. I love art and photography.",
-    "I work at Scam AI, which detects deepfakes, forged documents and AI-generated media."
+    "Engineer by trade, adventurer and traveler by nature. I love art and photography.",
+    "I am Head of Engineering at Scam AI, where we build detection for deepfakes, forged documents and AI-generated media, and publish what we learn."
+  ],
+  "facts": [
+    {
+      "label": "Education",
+      "text": "Duke University · MS, Electrical and Computer Engineering · 2024–2026"
+    }
+  ],
+  "research": [
+    {
+      "title": "Can Loan Processors and Underwriters Spot AI-Edited Statements? An Empirical Study",
+      "authors": [
+        "Simiao Ren",
+        "Xingyu Shen",
+        "Tommy Duong",
+        "Ankit Raj"
+      ],
+      "date": "2026-10-22",
+      "topic": "Document Forgery",
+      "url": "https://arxiv.org/abs/2610.30758"
+    },
+    {
+      "title": "Quality-Controlled Reply and Summary Data for Post-Training Small Language Models in AI Call-Screening Agents",
+      "authors": [
+        "Jiaqi Gan",
+        "Tsang Ng",
+        "Ankit Raj",
+        "Tommy Duong",
+        "Xingyu Shen",
+        "Kidus Zewde",
+        "Huaiyu Guo",
+        "Simiao Ren"
+      ],
+      "date": "2026-10-18",
+      "topic": "Voice & Phone Scams",
+      "url": "https://arxiv.org/abs/2610.25458"
+    },
+    {
+      "title": "Scam Town: Can Scam Education Spread Like a Vaccine?",
+      "authors": [
+        "Simiao Ren",
+        "Tommy Duong",
+        "Xingyu Shen",
+        "Jiaqi Gan",
+        "Tsang Ng",
+        "Ankit Raj",
+        "Kidus Zewde",
+        "Huaiyu Guo",
+        "Siyu Zhang"
+      ],
+      "date": "2026-10-18",
+      "topic": "Scam Prevention",
+      "url": "https://arxiv.org/abs/2610.25040"
+    },
+    {
+      "title": "Open-Jev Judgments on CallScreenBench: Calibrated One-Pass Scam Screening with a Small Language Model",
+      "authors": [
+        "Simiao Ren",
+        "Kidus Zewde",
+        "Xingyu Shen",
+        "Yuchen Zhou",
+        "Dennis Ng",
+        "Ankit Raj",
+        "Tommy Duong",
+        "Yuxin Zhang",
+        "Neo Tiangratanakul"
+      ],
+      "date": "2026-09-21",
+      "topic": "Voice & Phone Scams",
+      "url": "https://arxiv.org/abs/2609.23959"
+    },
+    {
+      "title": "Agents That Edit Documents: Measuring Agentic PDF Forgery Against a Non-Agentic Control",
+      "authors": [
+        "Simiao Ren",
+        "Ankit Raj",
+        "Tommy Duong",
+        "Yuxin Zhang",
+        "Dennis Ng",
+        "Xingyu Shen",
+        "Kidus Zewde",
+        "Yuchen Zhou",
+        "Neo Tiangratanakul"
+      ],
+      "date": "2026-09-20",
+      "topic": "Document Forgery",
+      "url": "https://arxiv.org/abs/2609.23953"
+    },
+    {
+      "title": "ChatGPT Images 2.5 in the Wild: A Launch-Period Dataset and Detector Evaluation",
+      "authors": [
+        "Dennis Ng",
+        "Xingyu Shen",
+        "Ankit Raj",
+        "Kidus Zewde",
+        "Tommy Duong",
+        "Yuchen Zhou",
+        "Yuxin Zhang",
+        "Neo Tiangratanakul",
+        "Simiao Ren"
+      ],
+      "date": "2026-09-14",
+      "topic": "AI-Generated Detection",
+      "url": "https://arxiv.org/abs/2609.15100"
+    },
+    {
+      "title": "ChatGPT Images 2.5 on Forgery Tasks: Testing Advertised Improvements Against Known Answers",
+      "authors": [
+        "Ankit Raj",
+        "Yuxin Zhang",
+        "Kidus Zewde",
+        "Tommy Duong",
+        "Jiaqi Gan",
+        "Xingyu Shen",
+        "Yuchen Zhou",
+        "Huaiyu Guo",
+        "Siyu Zhang",
+        "Simiao Ren"
+      ],
+      "date": "2026-09-12",
+      "topic": "Document Forgery",
+      "url": "https://arxiv.org/abs/2609.13617"
+    },
+    {
+      "title": "Anatomy of a Scam Call: What 10,000 real scam and spam calls reveal about how phone scammers operate",
+      "authors": [
+        "Ethan Traister",
+        "Ankit Raj",
+        "Jiaqi Gan",
+        "Xingyu Shen",
+        "Tyler Wu",
+        "Yuchen Zhou",
+        "Tommy Duong",
+        "Kidus Zewde",
+        "Siying Chen",
+        "Simiao Ren"
+      ],
+      "date": "2026-08-25",
+      "topic": "Voice & Phone Scams",
+      "url": "https://arxiv.org/abs/2608.24127"
+    },
+    {
+      "title": "CallScreenBench: Benchmarking Small Language Models as Phone Secretaries",
+      "authors": [
+        "Jiaqi Gan",
+        "Haoyuan Tang",
+        "Jamey Z. Liang",
+        "Siying Chen",
+        "Ankit Raj",
+        "Kidus Zewde",
+        "Yuchen Zhou",
+        "Yuxin Zhang",
+        "Simiao Ren"
+      ],
+      "date": "2026-08-02",
+      "topic": "Voice & Phone Scams",
+      "url": "https://arxiv.org/abs/2608.01033"
+    },
+    {
+      "title": "When the Forger Is the Judge: GPT-Image-2 Cannot Recognize Its Own Faked Documents",
+      "authors": [
+        "Jiaqi Wu",
+        "Yuchen Zhou",
+        "Dennis Tsang Ng",
+        "Xingyu Shen",
+        "Kidus Zewde",
+        "Ankit Raj",
+        "Tommy Duong",
+        "Simiao Ren"
+      ],
+      "date": "2026-04-28",
+      "topic": "Document Forgery",
+      "url": "https://arxiv.org/abs/2604.25213"
+    },
+    {
+      "title": "A Synthetic Eye Movement Dataset for Script Reading Detection: Real Trajectory Replay on a 3D Simulator",
+      "authors": [
+        "Kidus Zewde",
+        "Yuchen Zhou",
+        "Dennis Ng",
+        "Neo Tiangratanakul",
+        "Tommy Duong",
+        "Ankit Raj",
+        "Yuxin Zhang",
+        "Xingyu Shen",
+        "Simiao Ren"
+      ],
+      "date": "2026-04-07",
+      "topic": "Interview Tech",
+      "url": "https://arxiv.org/abs/2604.05475"
+    },
+    {
+      "title": "Chinese Language Is Not More Efficient Than English in Vibe Coding: A Preliminary Study on Token Cost and Problem-Solving Rate",
+      "authors": [
+        "Simiao Ren",
+        "Xingyu Shen",
+        "Yuchen Zhou",
+        "Dennis Ng",
+        "Ankit Raj"
+      ],
+      "date": "2026-04-06",
+      "topic": "LLM Studies",
+      "url": "https://arxiv.org/abs/2604.14210"
+    },
+    {
+      "title": "GPT4o-Receipt: A Dataset and Human Study for AI-Generated Document Forensics",
+      "authors": [
+        "Yan Zhang",
+        "Simiao Ren",
+        "Ankit Raj",
+        "En Wei",
+        "Dennis Ng",
+        "Alex Shen",
+        "Jiayu Xue",
+        "Yuxin Zhang",
+        "Evelyn Marotta"
+      ],
+      "date": "2026-03-12",
+      "topic": "Document Forgery",
+      "url": "https://arxiv.org/abs/2603.11442"
+    },
+    {
+      "title": "Out of the box age estimation through facial imagery: A Comprehensive Benchmark of Vision-Language Models vs. out-of-the-box Traditional Architectures",
+      "authors": [
+        "Simiao Ren",
+        "Xingyu Shen",
+        "Ankit Raj",
+        "Albert Dai",
+        "Caroline Zhang",
+        "Yuan Xu",
+        "Zexi Chen",
+        "Siqi Wu",
+        "Chen Gong",
+        "Yuxin Zhang"
+      ],
+      "date": "2026-02-08",
+      "topic": "Age Estimation",
+      "url": "https://arxiv.org/abs/2602.07815"
+    }
   ],
   "work": [
     {
-      "title": "Health-facility data in plain English",
+      "title": "The Scam AI platform",
       "year": 2026,
-      "stack": "Python · DuckDB · Streamlit",
-      "summary": "Ten Indian government health-facility datasets, profiled and merged into one DuckDB database you can query in plain English. The model writes the SQL and DuckDB produces the numbers, so every answer shows the query behind it.",
-      "url": "https://github.com/ankit-raj78/nha-healthcare-dashboard"
+      "stack": "Infrastructure · Operations",
+      "summary": "Engineering for the platform behind the detection API: its cloud, sandbox and on-premises deployments, releases, and the on-call rotation.",
+      "url": "https://scam.ai/platform",
+      "linkLabel": "Platform ↗",
+      "draft": true
     },
     {
-      "title": "SyncSphere",
-      "year": 2025,
-      "stack": "TypeScript",
-      "summary": "A platform where musicians find collaborators and make music together: AI matching by style, real-time mixing, stem separation and an in-browser studio.",
-      "url": "https://github.com/ankit-raj78/synxSphere"
+      "title": "Document forgery detection",
+      "year": 2026,
+      "stack": "Document forensics",
+      "summary": "The PDF forgery detector for lending documents such as bank statements, including its move to permissively licensed PDF libraries.",
+      "url": "https://scam.ai/platform/loan-insurance-forgery",
+      "linkLabel": "Product ↗",
+      "draft": true
     },
     {
-      "title": "Caching HTTP proxy",
-      "year": 2025,
-      "stack": "C++ · Docker",
-      "summary": "An HTTP/1.1 proxy with a thread per connection, a thread-safe LRU cache that follows RFC 7234 (Cache-Control, ETag, Last-Modified), and HTTPS tunnelling through CONNECT. Built with a partner.",
-      "url": "https://github.com/ankit-raj78/Ride-Sharing-App"
+      "title": "Guardian and the Scam Database",
+      "year": 2026,
+      "stack": "Backend · Data",
+      "summary": "The server and database behind Guardian, the scam-checking app, and the Scam Database it draws on.",
+      "url": "https://scam.ai/guardian",
+      "linkLabel": "Guardian ↗",
+      "draft": true
     },
     {
-      "title": "Thread-safe malloc",
-      "year": 2025,
-      "stack": "C",
-      "summary": "A best-fit memory allocator in two versions, one guarded by a mutex and one built on thread-local free lists, with block splitting and coalescing of adjacent free blocks.",
-      "url": "https://github.com/ankit-raj78/project2"
+      "title": "Face-swap detection for identity checks",
+      "year": 2026,
+      "stack": "Deepfake detection",
+      "summary": "Evaluating and tuning face-swap detection for identity-verification partners, from false-reject analysis to the decision threshold.",
+      "url": "https://scam.ai/solutions/kyc-idv",
+      "linkLabel": "KYC ↗",
+      "draft": true
     },
     {
-      "title": "Cache service",
-      "year": 2025,
-      "stack": "Go · Docker",
-      "summary": "An HTTP service that recommends a caching strategy on request and provisions caches as background jobs, returning a job ID.",
-      "url": "https://github.com/ankit-raj78/cache_jokes"
+      "title": "Halo",
+      "year": 2026,
+      "stack": "On-device detection",
+      "summary": "Engineering on Halo, the desktop app that flags deepfaked faces in live video calls, on the device.",
+      "url": "https://scam.ai/halo",
+      "linkLabel": "Halo ↗",
+      "draft": true
     }
   ],
   "journeys": [
@@ -57,7 +320,10 @@
       "slug": "sample-journey-one",
       "title": "Sample journey: replace this with a real trip",
       "date": "2026-03-14",
-      "tags": ["sample", "trek"],
+      "tags": [
+        "sample",
+        "trek"
+      ],
       "excerpt": "Placeholder text showing where a trip's opening lines go. It never appears on the public site.",
       "lead": {
         "src": "samples/frame-01.svg",
@@ -71,7 +337,10 @@
       "slug": "sample-journey-two",
       "title": "Another sample journey",
       "date": "2025-11-02",
-      "tags": ["sample", "city"],
+      "tags": [
+        "sample",
+        "city"
+      ],
       "excerpt": "Placeholder text showing where a trip's opening lines go. It never appears on the public site.",
       "lead": {
         "src": "samples/frame-02.svg",
@@ -87,20 +356,76 @@
       "place": "Sample place A",
       "draft": true,
       "photos": [
-        { "src": "samples/frame-03.svg", "alt": "Sample frame 03, a flat moss placeholder", "width": 1200, "height": 1600, "date": "2026-03", "coords": "00.0000° N, 00.0000° E" },
-        { "src": "samples/frame-04.svg", "alt": "Sample frame 04, a flat fog placeholder", "width": 1600, "height": 1067, "date": "2026-03", "coords": "00.0000° N, 00.0000° E" },
-        { "src": "samples/frame-05.svg", "alt": "Sample frame 05, a flat dusk-blue placeholder", "width": 1200, "height": 1800, "date": "2026-03", "coords": "00.0000° N, 00.0000° E" },
-        { "src": "samples/frame-06.svg", "alt": "Sample frame 06, a flat stone placeholder", "width": 1400, "height": 1400, "date": "2026-03", "coords": "00.0000° N, 00.0000° E" },
-        { "src": "samples/frame-09.svg", "alt": "Sample frame 09, a flat sea-grey placeholder", "width": 3000, "height": 1000, "date": "2026-03", "coords": "00.0000° N, 00.0000° E" }
+        {
+          "src": "samples/frame-03.svg",
+          "alt": "Sample frame 03, a flat moss placeholder",
+          "width": 1200,
+          "height": 1600,
+          "date": "2026-03",
+          "coords": "00.0000° N, 00.0000° E"
+        },
+        {
+          "src": "samples/frame-04.svg",
+          "alt": "Sample frame 04, a flat fog placeholder",
+          "width": 1600,
+          "height": 1067,
+          "date": "2026-03",
+          "coords": "00.0000° N, 00.0000° E"
+        },
+        {
+          "src": "samples/frame-05.svg",
+          "alt": "Sample frame 05, a flat dusk-blue placeholder",
+          "width": 1200,
+          "height": 1800,
+          "date": "2026-03",
+          "coords": "00.0000° N, 00.0000° E"
+        },
+        {
+          "src": "samples/frame-06.svg",
+          "alt": "Sample frame 06, a flat stone placeholder",
+          "width": 1400,
+          "height": 1400,
+          "date": "2026-03",
+          "coords": "00.0000° N, 00.0000° E"
+        },
+        {
+          "src": "samples/frame-09.svg",
+          "alt": "Sample frame 09, a flat sea-grey placeholder",
+          "width": 3000,
+          "height": 1000,
+          "date": "2026-03",
+          "coords": "00.0000° N, 00.0000° E"
+        }
       ]
     },
     {
       "place": "Sample place B, a deliberately long place name to test wrapping",
       "draft": true,
       "photos": [
-        { "src": "samples/frame-07.svg", "alt": "Sample frame 07, a flat clay placeholder", "width": 1200, "height": 1600, "date": "2026-03", "coords": "00.0000° N, 00.0000° E" },
-        { "src": "samples/frame-08.svg", "alt": "Sample frame 08, a flat sage placeholder", "width": 1600, "height": 1067, "date": "2026-03", "coords": "00.0000° N, 00.0000° E" },
-        { "src": "samples/frame-10.svg", "alt": "Sample frame 10, a flat dune placeholder", "width": 1000, "height": 3000, "date": "2026-03", "coords": "00.0000° N, 00.0000° E" }
+        {
+          "src": "samples/frame-07.svg",
+          "alt": "Sample frame 07, a flat clay placeholder",
+          "width": 1200,
+          "height": 1600,
+          "date": "2026-03",
+          "coords": "00.0000° N, 00.0000° E"
+        },
+        {
+          "src": "samples/frame-08.svg",
+          "alt": "Sample frame 08, a flat sage placeholder",
+          "width": 1600,
+          "height": 1067,
+          "date": "2026-03",
+          "coords": "00.0000° N, 00.0000° E"
+        },
+        {
+          "src": "samples/frame-10.svg",
+          "alt": "Sample frame 10, a flat dune placeholder",
+          "width": 1000,
+          "height": 3000,
+          "date": "2026-03",
+          "coords": "00.0000° N, 00.0000° E"
+        }
       ]
     }
   ]

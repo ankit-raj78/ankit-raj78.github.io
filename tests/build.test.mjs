@@ -69,18 +69,21 @@ const imgTags = (html) => html.match(/<img\b[^>]*>/g) ?? [];
 const BADGE = '<span class="label label-draft">[ DRAFT ]</span>';
 /** The `.meta` line that comes right before a heading with the given class and text. */
 const metaBefore = (html, headingClass, title) => {
-  const pattern = new RegExp(`<p class="meta">((?:(?!</p>)[\\s\\S])*)</p>\\s*<h3 class="${headingClass}">${title}</h3>`);
+  // A paper's title is a link: <h3 class="paper-title"><a href="...">Title</a></h3>.
+  const pattern = new RegExp(
+    `<p class="meta">((?:(?!</p>)[\\s\\S])*)</p>\\s*<h3 class="${headingClass}">(?:<a href="[^"]*">)?${title}(?:</a>)?</h3>`,
+  );
   return html.match(pattern)?.[1];
 };
 
 let draftsOnly;
-/** A copy of the fixture in which every journey and every photo group is a draft. */
+/** A copy of the fixture in which every paper, journey and photo group is a draft. */
 function draftsOnlyContent() {
   draftsOnly ??= tempDir('drafts-only-').then(async (dir) => {
     await fs.cp(FIXTURE, dir, { recursive: true });
     const file = path.join(dir, 'site.json');
     const site = JSON.parse(await fs.readFile(file, 'utf8'));
-    for (const item of [...site.journeys, ...site.photoGroups]) item.draft = true;
+    for (const item of [...site.research, ...site.journeys, ...site.photoGroups]) item.draft = true;
     await fs.writeFile(file, JSON.stringify(site, null, 2));
     return dir;
   });
@@ -106,7 +109,9 @@ test('real content: builds show the sections the selected content implies, numbe
     assert.deepEqual(panelNumbers(html), numbered(sections));
     assert.deepEqual(mastheadTexts(html), bracketed(sections));
     // Independent of sectionsFor: what must be there, and what is there only when there is content.
-    assert.deepEqual([ids[0], ids[1], ids.at(-1)], ['intro', 'work', 'about']);
+    assert.deepEqual([ids[0], ids.at(-1)], ['intro', 'about']);
+    assert.equal(ids.includes('research'), selected.research.length > 0);
+    assert.equal(ids.includes('work'), selected.work.length > 0);
     assert.equal(ids.includes('journeys'), selected.journeys.length > 0);
     assert.equal(ids.includes('photos'), selected.photoGroups.length > 0);
     assert.equal(html.includes('intro-sheet'), selected.photoGroups.some((group) => group.photos.length > 0));
@@ -129,6 +134,7 @@ function draftOnly(site) {
   const all = selectContent(site, { drafts: true });
   const pub = selectContent(site, { drafts: false });
   const texts = (s) => [
+    ...s.research.map((paper) => paper.title),
     ...s.work.map((item) => item.title),
     ...s.journeys.flatMap((journey) => [journey.title, journey.excerpt, journey.lead.alt]),
     ...s.photoGroups.flatMap((group) => [group.place, ...group.photos.map((photo) => photo.alt)]),
@@ -199,7 +205,7 @@ test('real content: first screen carries name, affiliation and email', async () 
   }
 });
 
-test('a public build with only draft journeys and photos renders intro, work, about as 01-03', async () => {
+test('a public build with only draft papers, journeys and photos renders intro, work, about as 01-03', async () => {
   const { outDir, pages } = await build(await draftsOnlyContent(), false);
   assert.deepEqual(pages, ['index.html']);
   const html = await read(outDir, 'index.html');
@@ -217,7 +223,7 @@ test('a public build with only draft journeys and photos renders intro, work, ab
   assert.ok(await exists(path.join(outDir, 'assets/css/site.css')));
 });
 
-test('drafts build renders five sections in order with bracket labels', async () => {
+test('drafts build renders six sections in order with bracket labels', async () => {
   const { outDir, pages } = await build(FIXTURE, true);
   assert.deepEqual(pages, [
     'index.html',
@@ -226,25 +232,30 @@ test('drafts build renders five sections in order with bracket labels', async ()
     'journeys/older-trip.html',
   ]);
   const html = await read(outDir, 'index.html');
-  assert.deepEqual(sectionIds(html), ['intro', 'work', 'journeys', 'photos', 'about']);
-  assert.deepEqual(panelNumbers(html), ['01', '02', '03', '04', '05']);
-  assert.deepEqual(mastheadTexts(html), ['[ WORK ]', '[ JOURNEYS ]', '[ PHOTOS ]', '[ ABOUT ]']);
+  assert.deepEqual(sectionIds(html), ['intro', 'research', 'work', 'journeys', 'photos', 'about']);
+  assert.deepEqual(panelNumbers(html), ['01', '02', '03', '04', '05', '06']);
+  assert.deepEqual(mastheadTexts(html), ['[ RESEARCH ]', '[ WORK ]', '[ JOURNEYS ]', '[ PHOTOS ]', '[ ABOUT ]']);
   assert.ok(html.includes('[ DRAFT ]'));
   assert.ok(html.includes('[ 04 FRAMES ]') && html.includes('[ 01 FRAME ]'));
   assert.ok(html.includes('id="place-1"') && html.includes('id="place-2"'));
-  const ticks = [...html.matchAll(/<a class="ticks-major" href="#(\w+)" data-section="(\w+)" aria-label="([^"]*)">(\d+)<\/a>/g)];
+  const ticks = [
+    ...html.matchAll(
+      /<a class="ticks-major" href="#(\w+)" data-section="(\w+)" aria-label="([^"]*)">(\d+)<span class="ticks-name" aria-hidden="true">([^<]*)<\/span><\/a>/g,
+    ),
+  ];
   assert.deepEqual(
-    ticks.map((m) => [m[1], m[2], m[3], m[4]]),
+    ticks.map((m) => [m[1], m[2], m[3], m[4], m[5]]),
     [
-      ['intro', 'intro', '01 Intro', '01'],
-      ['work', 'work', '02 Work', '02'],
-      ['journeys', 'journeys', '03 Journeys', '03'],
-      ['photos', 'photos', '04 Photos', '04'],
-      ['about', 'about', '05 About', '05'],
+      ['intro', 'intro', '01 Intro', '01', 'Intro'],
+      ['research', 'research', '02 Research', '02', 'Research'],
+      ['work', 'work', '03 Work', '03', 'Work'],
+      ['journeys', 'journeys', '04 Journeys', '04', 'Journeys'],
+      ['photos', 'photos', '05 Photos', '05', 'Photos'],
+      ['about', 'about', '06 About', '06', 'About'],
     ],
   );
   assert.ok(html.includes('<main id="track" class="track" tabindex="0" aria-label="Sections">'), 'the track is named for what it holds');
-  assert.equal((html.match(/class="ticks-minor"/g) ?? []).length, 20);
+  assert.equal((html.match(/class="ticks-minor"/g) ?? []).length, 24);
   assert.equal((html.match(/<li class="frame">/g) ?? []).length, 2 + 5, 'two intro frames plus five in the photo groups');
 });
 
@@ -252,10 +263,11 @@ test('sectionsFor numbers only the sections that render', async () => {
   const site = await loadContent(FIXTURE);
   const all = [
     { id: 'intro', label: null, number: '01' },
-    { id: 'work', label: 'WORK', number: '02' },
-    { id: 'journeys', label: 'JOURNEYS', number: '03' },
-    { id: 'photos', label: 'PHOTOS', number: '04' },
-    { id: 'about', label: 'ABOUT', number: '05' },
+    { id: 'research', label: 'RESEARCH', number: '02' },
+    { id: 'work', label: 'WORK', number: '03' },
+    { id: 'journeys', label: 'JOURNEYS', number: '04' },
+    { id: 'photos', label: 'PHOTOS', number: '05' },
+    { id: 'about', label: 'ABOUT', number: '06' },
   ];
   assert.deepEqual(sectionsFor(selectContent(site, { drafts: false })), all);
   assert.deepEqual(sectionsFor(selectContent(site, { drafts: true })), all);
@@ -268,7 +280,7 @@ test('sectionsFor numbers only the sections that render', async () => {
   ]);
   assert.deepEqual(
     sectionsFor(selectContent(draftsOnly, { drafts: true })).map((s) => s.id),
-    ['intro', 'work', 'journeys', 'photos', 'about'],
+    ['intro', 'research', 'work', 'journeys', 'photos', 'about'],
   );
 });
 
@@ -346,7 +358,7 @@ test('journey page shows tags, title, date and read time', async () => {
   assert.ok(html.includes('<a class="skip-link" href="#main">'));
   assert.ok(html.includes('<main class="article" id="main">'));
   assert.ok(html.includes('<a class="masthead-name" href="../index.html#intro">Test Owner</a>'));
-  assert.deepEqual(mastheadTexts(html), ['[ WORK ]', '[ JOURNEYS ]', '[ PHOTOS ]', '[ ABOUT ]']);
+  assert.deepEqual(mastheadTexts(html), ['[ RESEARCH ]', '[ WORK ]', '[ JOURNEYS ]', '[ PHOTOS ]', '[ ABOUT ]']);
   assert.ok(html.includes('<a href="../index.html#journeys" data-section="journeys" aria-current="true">[ JOURNEYS ]</a>'));
   assert.equal((html.match(/aria-current/g) ?? []).length, 1);
   assert.ok(
@@ -417,9 +429,9 @@ test('a public build leaves out drafts and their files', async () => {
   }
   const html = await read(outDir, 'index.html');
   assert.ok(html.includes('[ 03 FRAMES ]'));
-  assert.deepEqual(sectionIds(html), ['intro', 'work', 'journeys', 'photos', 'about']);
-  assert.deepEqual(panelNumbers(html), ['01', '02', '03', '04', '05']);
-  assert.deepEqual(mastheadTexts(html), ['[ WORK ]', '[ JOURNEYS ]', '[ PHOTOS ]', '[ ABOUT ]']);
+  assert.deepEqual(sectionIds(html), ['intro', 'research', 'work', 'journeys', 'photos', 'about']);
+  assert.deepEqual(panelNumbers(html), ['01', '02', '03', '04', '05', '06']);
+  assert.deepEqual(mastheadTexts(html), ['[ RESEARCH ]', '[ WORK ]', '[ JOURNEYS ]', '[ PHOTOS ]', '[ ABOUT ]']);
 });
 
 test('a drafts build labels every draft item', async () => {
@@ -438,7 +450,12 @@ test('a drafts build labels every draft item', async () => {
     html.includes(`<figcaption class="caption">${BADGE} Valley floor · 2026.03 · 28.3000° N, 85.3000° E</figcaption>`),
     'draft photo in a published group',
   );
-  assert.equal((html.match(/label-draft/g) ?? []).length, 5, 'work item, journey card, group, photo, and the intro frame of the draft group');
+  assert.ok(metaBefore(html, 'paper-title', 'Unfinished Paper')?.endsWith(` ${BADGE}`), 'draft paper');
+  assert.equal(
+    (html.match(/label-draft/g) ?? []).length,
+    6,
+    'paper, work item, journey card, group, photo, and the intro frame of the draft group',
+  );
 
   const page = await read(outDir, 'journeys/unfinished-trip.html');
   assert.match(page, /<p class="meta">(?:(?!<\/p>)[\s\S])*label-draft(?:(?!<\/p>)[\s\S])*<\/p>/, 'draft journey page');
@@ -466,7 +483,7 @@ test('the page head has fonts, stylesheet and search description', async () => {
   assert.ok(html.includes('<meta name="description" content="Test Owner · Engineer at Acme Labs">'));
   assert.ok(
     html.includes(
-      '<meta name="claude:search" content="A personal site in a field-journal style: engineering work, travel writing and photographs, laid out as numbered sections that scroll sideways on desktop. Monospace labels in square brackets, hairline rules and a contact-sheet photo grid.">',
+      '<meta name="claude:search" content="A personal homepage in a field-journal style: research papers, engineering work, travel writing and photographs, laid out as numbered sections that scroll sideways on desktop. Monospace labels in square brackets, hairline rules, a table of contents and a tick-mark ruler. Also an academic homepage or author page.">',
     ),
   );
   assert.ok(html.includes('<link rel="preconnect" href="https://fonts.googleapis.com">'));
@@ -600,4 +617,64 @@ test('the command line prints a summary line and exits 1 on a content error', as
     (err) => err.code === 1 && /not a previous build output/.test(err.stderr),
   );
   assert.deepEqual(await fs.readdir(occupied), ['keep.txt']);
+});
+
+test('the research panel lists papers newest first, numbered from the oldest, owner in bold', async () => {
+  const drafts = await read((await build(FIXTURE, true)).outDir, 'index.html');
+  const papers = [...drafts.matchAll(/<li class="paper">([\s\S]*?)<\/li>/g)].map((m) => m[1]);
+  assert.equal(papers.length, 2);
+  assert.deepEqual(papers.map((paper) => /<p class="paper-number">(\d+)<\/p>/.exec(paper)[1]), ['02', '01']);
+  const [newer, older] = papers;
+  assert.ok(newer.includes('[ 01 MAY 2026 ]') && newer.includes('[ DOCUMENT FORGERY ]'));
+  assert.ok(
+    newer.includes(
+      '<h3 class="paper-title"><a href="https://arxiv.org/abs/2605.00001">Fixture Paper on &lt;Forgery&gt; &amp; &quot;Quotes&quot;</a></h3>',
+    ),
+    'title links to the paper, escaped',
+  );
+  assert.ok(newer.includes('<p class="paper-authors">Co Author, <strong>Test Owner</strong>, Third Author</p>'));
+  assert.ok(newer.includes('[ ARXIV 2605.00001 ]'));
+  assert.ok(older.includes('[ PAPER ]') && older.includes('[ DRAFT ]'));
+  assert.ok(drafts.includes('<ol class="paper-list" reversed>'));
+  assert.ok(drafts.includes('[ 02 PAPERS ]'));
+
+  const pub = await read((await build(FIXTURE, false)).outDir, 'index.html');
+  assert.ok(pub.includes('[ 01 PAPER ]'));
+  assert.ok(!pub.includes('Unfinished Paper'));
+  assert.equal((pub.match(/<li class="paper">/g) ?? []).length, 1);
+  assert.ok(pub.includes('<p class="paper-number">01</p>'));
+});
+
+test('the intro has a table of contents with what each section holds', async () => {
+  const html = await read((await build(FIXTURE, true)).outDir, 'index.html');
+  const start = html.indexOf('id="intro"');
+  const intro = html.slice(start, html.indexOf('<section class="panel', start));
+  const rows = [
+    ...intro.matchAll(
+      /<li><a href="#(\w+)">\s*<span class="contents-number">(\d+)<\/span>\s*<span class="contents-name">(\w+)<\/span>\s*<span class="contents-leader" aria-hidden="true"><\/span>\s*<span class="contents-count">([^<]+)<\/span>\s*<\/a><\/li>/g,
+    ),
+  ].map((m) => m.slice(1));
+  assert.deepEqual(rows, [
+    ['research', '02', 'RESEARCH', '02 papers'],
+    ['work', '03', 'WORK', '02 entries'],
+    ['journeys', '04', 'JOURNEYS', '03 journeys'],
+    ['photos', '05', 'PHOTOS', '05 frames'],
+    ['about', '06', 'ABOUT', 'Contact'],
+  ]);
+  assert.ok(intro.includes('[ CONTENTS ]'));
+  assert.ok(!/<a href="#\w+" data-section/.test(intro), 'contents links never take the current-section mark');
+});
+
+test('about shows the role and extra rows, and a work link can carry its own label', async () => {
+  const html = await read((await build(FIXTURE, true)).outDir, 'index.html');
+  const about = html.slice(html.indexOf('id="about"'));
+  assert.ok(about.includes('<div><dt class="label">[ ROLE ]</dt><dd>Engineer</dd></div>'));
+  assert.ok(about.includes('<div><dt class="label">[ EDUCATION ]</dt><dd>Fixture University · BS · 2020–2024</dd></div>'));
+  const rows = [...about.matchAll(/<dt class="label">\[ ([A-Z]+) \]<\/dt>/g)].map((m) => m[1]);
+  assert.deepEqual(rows, ['MAIL', 'ROLE', 'AFFILIATION', 'EDUCATION', 'ORCID', 'GITHUB']);
+  assert.ok(
+    html.includes(
+      '<a class="label work-link" href="https://github.com/test-owner/unfinished" aria-label="Docs: Unfinished work">[ DOCS ↗ ]</a>',
+    ),
+  );
 });

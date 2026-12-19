@@ -61,8 +61,9 @@ function parseDecls(block) {
 
 /**
  * The style rules of a stylesheet as `{ media, selector, decls }`, comments stripped.
- * `media` is the condition after `@media` ("" outside any block); one level of nesting.
- * Any other at-rule, or `@media` inside `@media`, throws so the tests never read past it.
+ * `media` is the condition after `@media` ("" outside any block), or the whole `@container`
+ * prelude; one level of nesting. Any other at-rule, or a block inside a block, throws so the
+ * tests never read past it.
  */
 function parseCss(source) {
   const css = source.replace(/\/\*[\s\S]*?\*\//g, '');
@@ -81,6 +82,10 @@ function parseCss(source) {
       if (prelude.startsWith('@media')) {
         assert.equal(media, '', `nested @media: ${prelude}`);
         walk(inner, prelude.slice('@media'.length).trim());
+      } else if (prelude.startsWith('@container')) {
+        // Kept whole ("@container tick (max-width: 7.5rem)") so it never reads as a media query.
+        assert.equal(media, '', `nested @container: ${prelude}`);
+        walk(inner, prelude.replace(/\s+/g, ' '));
       } else {
         assert.ok(!prelude.startsWith('@'), `unsupported at-rule: ${prelude}`);
         rules.push({ media, selector: prelude.replace(/\s+/g, ' '), decls: parseDecls(inner) });
@@ -118,6 +123,10 @@ test('the parser reads rules, declarations and one level of @media', () => {
   assert.deepEqual(parsed[1].decls[0], { prop: 'color', value: 'red', important: true });
   assert.throws(() => parseCss('@media a { @media b { .x { color: red } } }'));
   assert.throws(() => parseCss('@supports (display: grid) { .x { color: red } }'));
+  assert.deepEqual(
+    parseCss('@container tick (max-width: 7.5rem) { .x { display: none } }').map((rule) => [rule.media, rule.selector]),
+    [['@container tick (max-width: 7.5rem)', '.x']],
+  );
 });
 
 test(':root defines the exact tokens', () => {

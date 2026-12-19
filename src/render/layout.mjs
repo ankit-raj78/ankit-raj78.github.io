@@ -62,13 +62,14 @@ const sectionName = ({ label }) => (label ? label[0] + label.slice(1).toLowerCas
 
 /**
  * The scale along the bottom of the home page: one major tick per section, four minor between.
- * Each major tick shows only the number, so it is named "01 Intro", "02 Work" and so on.
+ * Each major tick shows the number and, beside it, the section's name ("02 Research"); the
+ * name is hidden from screen readers in favour of the link's own name, "02 Research".
  */
 export function renderTicks(sections) {
   const minor = '<span class="ticks-minor" aria-hidden="true"></span>'.repeat(4);
   const items = sections.map((section) => {
     const name = escapeHtml(`${section.number} ${sectionName(section)}`);
-    return `<li class="ticks-section"><a class="ticks-major" href="#${section.id}" data-section="${section.id}" aria-label="${name}">${section.number}</a>${minor}</li>`;
+    return `<li class="ticks-section"><a class="ticks-major" href="#${section.id}" data-section="${section.id}" aria-label="${name}">${section.number}<span class="ticks-name" aria-hidden="true">${escapeHtml(sectionName(section))}</span></a>${minor}</li>`;
   });
   return lines(
     '<nav class="ticks" aria-label="Section progress">',

@@ -10,6 +10,29 @@ npm run preview
 
 Then open http://localhost:4173. This builds with drafts switched on, so the sample journeys and photos show, then serves `dist/`. Stop it with Ctrl+C. Run it again after each edit to `content/`.
 
+## Add a paper
+
+Papers go in the `research` list in `content/site.json`, in any order; the site shows them newest first and numbers them so the oldest is 01. Copy the title, authors and date from the paper's arXiv page:
+
+```json
+{
+  "title": "Can Loan Processors and Underwriters Spot AI-Edited Statements? An Empirical Study",
+  "authors": ["Simiao Ren", "Xingyu Shen", "Tommy Duong", "Ankit Raj"],
+  "date": "2026-10-22",
+  "topic": "Document Forgery",
+  "url": "https://arxiv.org/abs/2610.30758"
+}
+```
+
+- `authors` must include your name exactly as it is in `person.name`; the build stops otherwise. Your name is shown in bold.
+- `date` is the day the paper first appeared, as `YYYY-MM-DD`.
+- `topic` is any short phrase; the current papers use the topics on scam.ai/research.
+- An arXiv `url` shows as `[ ARXIV 2610.30758 ]`; any other link shows as `[ PAPER ]`.
+
+## Work and About
+
+Each `work` entry has `title`, `year`, `stack`, `summary` and `url`. Its link reads `[ SOURCE ↗ ]` unless you give it a `linkLabel`, such as `"Halo ↗"`. The `facts` list adds rows under About after the role and affiliation, for example `{ "label": "Education", "text": "Duke University · MS · 2024–2026" }`.
+
 ## Add photos
 
 1. Before dropping files in, export or resize each photo to about 2400px on its long edge, and keep each file under about 1 MB. Exporting from Photos or Lightroom also turns the pixels upright, so the width and height you read in step 3 are the ones the page shows. On macOS you can instead resize a copy with `sips -Z 2400 -s formatOptions 80 <file>`, which changes the file in place. sips keeps the camera's rotation flag rather than turning the pixels, so for a photo taken in portrait it can report the width as the larger number. In `site.json` a portrait photo's `height` is the larger number, so swap the two there if needed.
@@ -76,7 +99,7 @@ The page address is `journeys/<slug>.html`. The reading time is worked out from 
 
 ## Drafts
 
-Add `"draft": true` to any work item, journey, place or single photo in a place to keep it off the public site. A journey's lead photo cannot be a draft on its own; mark the journey instead. A normal build (`npm run build`) leaves drafts out, files included. A drafts build (`npm run build:drafts`, and `npm run preview`) shows them, each marked `[ DRAFT ]`.
+Add `"draft": true` to any paper, work item, journey, place or single photo in a place to keep it off the public site. A journey's lead photo cannot be a draft on its own; mark the journey instead. A normal build (`npm run build`) leaves drafts out, files included. A drafts build (`npm run build:drafts`, and `npm run preview`) shows them, each marked `[ DRAFT ]`.
 
 Drafts are hidden from the website, not from the repository. The repository is public, so anything committed, drafts included, can be read on GitHub.
 

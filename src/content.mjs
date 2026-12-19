@@ -18,7 +18,10 @@ import path from 'node:path';
  * @property {{ name: string, tagline: string, role: string, affiliation: { name: string, url: string }, email: string }} person
  * @property {{ label: string, url: string, text: string }[]} links
  * @property {string[]} about
- * @property {{ title: string, year: number, stack: string, summary: string, url: string, draft?: boolean }[]} work
+ * @property {{ label: string, text: string }[]} [facts] Extra rows for About, such as education.
+ * @property {{ title: string, authors: string[], date: string, topic: string, url: string, draft?: boolean }[]} research
+ *   Papers the owner is an author of, newest first once loaded.
+ * @property {{ title: string, year: number, stack: string, summary: string, url: string, linkLabel?: string, draft?: boolean }[]} work
  * @property {{ slug: string, title: string, date: string, tags: string[], excerpt: string, lead: Photo, body: string, draft?: boolean }[]} journeys
  * @property {{ place: string, photos: Photo[], draft?: boolean }[]} photoGroups
  */
@@ -110,6 +113,35 @@ function validateLinks(links) {
   });
 }
 
+/** Extra rows under About. The list may be left out; each row needs a label and text. */
+function validateFacts(facts) {
+  if (facts === undefined) return;
+  requireArray(facts, 'facts');
+  facts.forEach((fact, i) => {
+    requireText(fact?.label, `facts[${i}].label`);
+    requireText(fact.text, `facts[${i}].text`);
+  });
+}
+
+/** Papers. Every one must list the owner, spelled as in person.name, among its authors. */
+function validateResearch(research, ownerName) {
+  requireArray(research, 'research');
+  research.forEach((paper, i) => {
+    const at = `research[${i}]`;
+    requireText(paper?.title, `${at}.title`);
+    if (!Array.isArray(paper.authors) || paper.authors.length === 0 || !paper.authors.every(isNonEmptyString)) {
+      throw new ContentError(`${at}.authors`, 'must be a non-empty array of names');
+    }
+    if (!paper.authors.includes(ownerName)) {
+      throw new ContentError(`${at}.authors`, `must include the owner's name exactly as in person.name (${ownerName})`);
+    }
+    if (!isRealDay(paper.date)) throw new ContentError(`${at}.date`, 'must be a real date matching YYYY-MM-DD');
+    requireText(paper.topic, `${at}.topic`);
+    requireHttps(paper.url, `${at}.url`);
+    validateDraft(paper, at);
+  });
+}
+
 function validateWork(work) {
   requireArray(work, 'work');
   work.forEach((item, i) => {
@@ -118,6 +150,7 @@ function validateWork(work) {
     requireText(item.stack, `work[${i}].stack`);
     requireText(item.summary, `work[${i}].summary`);
     requireHttps(item.url, `work[${i}].url`);
+    if (item.linkLabel !== undefined) requireText(item.linkLabel, `work[${i}].linkLabel`);
     validateDraft(item, `work[${i}]`);
   });
 }
@@ -246,8 +279,8 @@ async function validatePhotoGroups(groups, contentDir) {
 
 /**
  * Read `site.json` from the content directory, attach each journey's body
- * from `journeys/<slug>.html`, validate everything, and sort journeys newest
- * first. Checks run in document order and throw on the first problem.
+ * from `journeys/<slug>.html`, validate everything, and sort papers and journeys
+ * newest first. A site with no `research` list gets an empty one. Checks run in document order and throw on the first problem.
  * @param {string} contentDir
  * @returns {Promise<Site>}
  * @throws {ContentError}
@@ -263,17 +296,21 @@ export async function loadContent(contentDir) {
   }
   validatePerson(site.person);
   validateLinks(site.links);
+  validateFacts(site.facts);
+  site.research ??= [];
+  validateResearch(site.research, site.person.name);
   validateWork(site.work);
   await validateJourneys(site.journeys, contentDir);
   await validatePhotoGroups(site.photoGroups, contentDir);
+  site.research.sort((a, b) => b.date.localeCompare(a.date));
   site.journeys.sort((a, b) => b.date.localeCompare(a.date));
   return site;
 }
 
 /**
  * A deep copy of the site. With `drafts: false`, every item marked
- * `draft: true` is removed (work items, journeys, photo groups and photos
- * inside a group), then any group left with no photos. Never mutates its input.
+ * `draft: true` is removed (papers, work items, journeys, photo groups and
+ * photos inside a group), then any group left with no photos. Never mutates its input.
  * @param {Site} site
  * @param {{ drafts: boolean }} options
  * @returns {Site}
@@ -282,6 +319,7 @@ export function selectContent(site, { drafts }) {
   const copy = structuredClone(site);
   if (drafts) return copy;
   const published = (item) => item.draft !== true;
+  copy.research = (copy.research ?? []).filter(published);
   copy.work = copy.work.filter(published);
   copy.journeys = copy.journeys.filter(published);
   copy.photoGroups = copy.photoGroups

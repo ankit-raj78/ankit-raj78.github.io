@@ -3,16 +3,56 @@
     "name": "Test Owner",
     "tagline": "A fixture person for build tests.",
     "role": "Engineer",
-    "affiliation": { "name": "Acme Labs", "url": "https://acme.example" },
+    "affiliation": {
+      "name": "Acme Labs",
+      "url": "https://acme.example"
+    },
     "email": "owner@acme.example"
   },
   "links": [
-    { "label": "ORCID", "url": "https://orcid.org/0000-0000-0000-0000", "text": "0000-0000-0000-0000" },
-    { "label": "GitHub", "url": "https://github.com/test-owner", "text": "test-owner" }
+    {
+      "label": "ORCID",
+      "url": "https://orcid.org/0000-0000-0000-0000",
+      "text": "0000-0000-0000-0000"
+    },
+    {
+      "label": "GitHub",
+      "url": "https://github.com/test-owner",
+      "text": "test-owner"
+    }
   ],
   "about": [
     "First about paragraph.",
     "Second about paragraph with <angle> brackets & an ampersand."
+  ],
+  "facts": [
+    {
+      "label": "Education",
+      "text": "Fixture University · BS · 2020–2024"
+    }
+  ],
+  "research": [
+    {
+      "title": "Unfinished Paper",
+      "authors": [
+        "Test Owner"
+      ],
+      "date": "2025-12-01",
+      "topic": "LLM Studies",
+      "url": "https://example.org/paper.pdf",
+      "draft": true
+    },
+    {
+      "title": "Fixture Paper on <Forgery> & \"Quotes\"",
+      "authors": [
+        "Co Author",
+        "Test Owner",
+        "Third Author"
+      ],
+      "date": "2026-05-01",
+      "topic": "Document Forgery",
+      "url": "https://arxiv.org/abs/2605.00001"
+    }
   ],
   "work": [
     {
@@ -28,7 +68,8 @@
       "stack": "C",
       "summary": "A draft work item.",
       "url": "https://github.com/test-owner/unfinished",
-      "draft": true
+      "draft": true,
+      "linkLabel": "Docs ↗"
     }
   ],
   "journeys": [
@@ -36,7 +77,10 @@
       "slug": "himalaya-trek",
       "title": "Over the pass",
       "date": "2026-03-14",
-      "tags": ["himalaya", "trek"],
+      "tags": [
+        "himalaya",
+        "trek"
+      ],
       "excerpt": "Six days up and over.",
       "lead": {
         "src": "photos/lead-trek.svg",
@@ -51,9 +95,16 @@
       "slug": "older-trip",
       "title": "An older trip",
       "date": "2025-11-02",
-      "tags": ["city"],
+      "tags": [
+        "city"
+      ],
       "excerpt": "A weekend in town.",
-      "lead": { "src": "photos/lead-older.svg", "alt": "A street at night", "width": 40, "height": 30 }
+      "lead": {
+        "src": "photos/lead-older.svg",
+        "alt": "A street at night",
+        "width": 40,
+        "height": 30
+      }
     },
     {
       "slug": "unfinished-trip",
@@ -61,7 +112,12 @@
       "date": "2026-01-20",
       "tags": [],
       "excerpt": "Not ready yet.",
-      "lead": { "src": "photos/lead-draft.svg", "alt": "A blank frame", "width": 40, "height": 30 },
+      "lead": {
+        "src": "photos/lead-draft.svg",
+        "alt": "A blank frame",
+        "width": 40,
+        "height": 30
+      },
       "draft": true
     }
   ],
@@ -69,17 +125,53 @@
     {
       "place": "Valley floor",
       "photos": [
-        { "src": "photos/a.svg", "alt": "A green field", "width": 40, "height": 30, "date": "2026-03", "coords": "28.1000° N, 85.1000° E" },
-        { "src": "photos/Trail Head.JPG", "alt": "A trail head sign", "width": 40, "height": 30, "date": "2026-03", "coords": "28.2000° N, 85.2000° E" },
-        { "src": "photos/draft-frame.svg", "alt": "A frame not yet chosen", "width": 40, "height": 30, "date": "2026-03", "coords": "28.3000° N, 85.3000° E", "draft": true },
-        { "src": "photos/Leh, Ladakh & co #1.svg", "alt": "A file name with punctuation", "width": 40, "height": 30, "date": "2026-03", "coords": "28.4000° N, 85.4000° E" }
+        {
+          "src": "photos/a.svg",
+          "alt": "A green field",
+          "width": 40,
+          "height": 30,
+          "date": "2026-03",
+          "coords": "28.1000° N, 85.1000° E"
+        },
+        {
+          "src": "photos/Trail Head.JPG",
+          "alt": "A trail head sign",
+          "width": 40,
+          "height": 30,
+          "date": "2026-03",
+          "coords": "28.2000° N, 85.2000° E"
+        },
+        {
+          "src": "photos/draft-frame.svg",
+          "alt": "A frame not yet chosen",
+          "width": 40,
+          "height": 30,
+          "date": "2026-03",
+          "coords": "28.3000° N, 85.3000° E",
+          "draft": true
+        },
+        {
+          "src": "photos/Leh, Ladakh & co #1.svg",
+          "alt": "A file name with punctuation",
+          "width": 40,
+          "height": 30,
+          "date": "2026-03",
+          "coords": "28.4000° N, 85.4000° E"
+        }
       ]
     },
     {
       "place": "Hidden place",
       "draft": true,
       "photos": [
-        { "src": "photos/hidden.svg", "alt": "A hidden corner", "width": 40, "height": 30, "date": "2026-01", "coords": "10.0000° N, 20.0000° E" }
+        {
+          "src": "photos/hidden.svg",
+          "alt": "A hidden corner",
+          "width": 40,
+          "height": 30,
+          "date": "2026-01",
+          "coords": "10.0000° N, 20.0000° E"
+        }
       ]
     }
   ]

@@ -38,6 +38,10 @@ const validSite = () => ({
   },
   links: [{ label: 'GitHub', url: 'https://github.com/x', text: 'x' }],
   about: ['About.'],
+  facts: [{ label: 'Education', text: 'A school' }],
+  research: [
+    { title: 'P', authors: ['A Person', 'Test Owner'], date: '2026-01-05', topic: 'Topic', url: 'https://arxiv.org/abs/2601.00001' },
+  ],
   work: [{ title: 'W', year: 2026, stack: 'JS', summary: 'S.', url: 'https://github.com/x/w' }],
   journeys: [journey()],
   photoGroups: [{ place: 'Place', photos: [photo()] }],
@@ -359,4 +363,54 @@ test('body image src must be a plain relative path', async () => {
       return true;
     });
   }
+});
+
+test('papers, extra About rows and work link labels name their paths', async () => {
+  const cases = [
+    [(s) => { s.research = {}; }, 'research'],
+    [(s) => { s.research[0].title = ''; }, 'research[0].title'],
+    [(s) => { s.research[0].authors = []; }, 'research[0].authors'],
+    [(s) => { s.research[0].authors = ['Test Owner', 3]; }, 'research[0].authors'],
+    [(s) => { s.research[0].authors = ['Someone Else']; }, 'research[0].authors'],
+    [(s) => { s.research[0].authors = ['test owner']; }, 'research[0].authors'],
+    [(s) => { s.research[0].date = '2026-02-30'; }, 'research[0].date'],
+    [(s) => { s.research[0].date = '2026-01'; }, 'research[0].date'],
+    [(s) => { s.research[0].topic = ' '; }, 'research[0].topic'],
+    [(s) => { s.research[0].url = 'http://arxiv.org/abs/2601.00001'; }, 'research[0].url'],
+    [(s) => { s.research[0].draft = 'yes'; }, 'research[0].draft'],
+    [(s) => { s.facts = {}; }, 'facts'],
+    [(s) => { s.facts[0].label = ''; }, 'facts[0].label'],
+    [(s) => { delete s.facts[0].text; }, 'facts[0].text'],
+    [(s) => { s.work[0].linkLabel = ''; }, 'work[0].linkLabel'],
+  ];
+  for (const [mutate, fieldPath] of cases) {
+    const site = validSite();
+    mutate(site);
+    await rejectsAt(loadContent(await fixture(site)), fieldPath);
+  }
+});
+
+test('papers load newest first, a site without papers gets an empty list, draft papers stay out of public', async () => {
+  const site = validSite();
+  const paper = site.research[0];
+  site.research = [
+    { ...paper, title: 'Older', date: '2025-03-01' },
+    { ...paper, title: 'Newer draft', date: '2026-06-01', draft: true },
+    { ...paper, title: 'Middle', date: '2025-11-20' },
+  ];
+  const loaded = await loadContent(await fixture(site));
+  assert.deepEqual(loaded.research.map((p) => p.title), ['Newer draft', 'Middle', 'Older']);
+  assert.deepEqual(selectContent(loaded, { drafts: false }).research.map((p) => p.title), ['Middle', 'Older']);
+  assert.equal(selectContent(loaded, { drafts: true }).research.length, 3);
+  assert.equal(loaded.research.length, 3, 'selectContent leaves its input alone');
+
+  const without = validSite();
+  delete without.research;
+  delete without.facts;
+  assert.deepEqual((await loadContent(await fixture(without))).research, []);
+});
+
+test('real content: every paper lists the owner', async () => {
+  const site = await loadContent(REAL);
+  for (const paper of site.research) assert.ok(paper.authors.includes(site.person.name), paper.title);
 });
