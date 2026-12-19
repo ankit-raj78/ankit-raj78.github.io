@@ -270,49 +270,44 @@
   ],
   "work": [
     {
-      "title": "The Scam AI platform",
+      "title": "Platform",
       "year": 2026,
-      "stack": "Infrastructure · Operations",
-      "summary": "Engineering for the platform behind the detection API: its cloud, sandbox and on-premises deployments, releases, and the on-call rotation.",
+      "stack": "Infrastructure",
+      "summary": "Deploying and running the detection API.",
       "url": "https://scam.ai/platform",
-      "linkLabel": "Platform ↗",
-      "draft": true
+      "linkLabel": "Platform ↗"
     },
     {
       "title": "Document forgery detection",
       "year": 2026,
       "stack": "Document forensics",
-      "summary": "The PDF forgery detector for lending documents such as bank statements, including its move to permissively licensed PDF libraries.",
+      "summary": "Detecting edited PDFs, such as bank statements.",
       "url": "https://scam.ai/platform/loan-insurance-forgery",
-      "linkLabel": "Product ↗",
-      "draft": true
+      "linkLabel": "Product ↗"
     },
     {
-      "title": "Guardian and the Scam Database",
+      "title": "Guardian",
       "year": 2026,
-      "stack": "Backend · Data",
-      "summary": "The server and database behind Guardian, the scam-checking app, and the Scam Database it draws on.",
+      "stack": "Backend",
+      "summary": "The backend for Guardian, a scam-checking app.",
       "url": "https://scam.ai/guardian",
-      "linkLabel": "Guardian ↗",
-      "draft": true
+      "linkLabel": "Guardian ↗"
     },
     {
-      "title": "Face-swap detection for identity checks",
+      "title": "Face-swap detection",
       "year": 2026,
-      "stack": "Deepfake detection",
-      "summary": "Evaluating and tuning face-swap detection for identity-verification partners, from false-reject analysis to the decision threshold.",
+      "stack": "Identity checks",
+      "summary": "Testing and tuning face-swap detection for identity verification.",
       "url": "https://scam.ai/solutions/kyc-idv",
-      "linkLabel": "KYC ↗",
-      "draft": true
+      "linkLabel": "KYC ↗"
     },
     {
       "title": "Halo",
       "year": 2026,
       "stack": "On-device detection",
-      "summary": "Engineering on Halo, the desktop app that flags deepfaked faces in live video calls, on the device.",
+      "summary": "Deepfake detection for live video calls, on the device.",
       "url": "https://scam.ai/halo",
-      "linkLabel": "Halo ↗",
-      "draft": true
+      "linkLabel": "Halo ↗"
     }
   ],
   "journeys": [

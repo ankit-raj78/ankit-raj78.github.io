@@ -12,7 +12,7 @@ Then open http://localhost:4173. This builds with drafts switched on, so the sam
 
 ## Add a paper
 
-Papers go in the `research` list in `content/site.json`, in any order; the site shows them newest first and numbers them so the oldest is 01. Copy the title, authors and date from the paper's arXiv page:
+Papers go in the `research` list in `content/site.json`, in any order; the site shows them newest first. Copy the title, authors and date from the paper's arXiv page:
 
 ```json
 {

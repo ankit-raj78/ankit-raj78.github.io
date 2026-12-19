@@ -35,38 +35,13 @@ export function sectionsFor(site) {
   return sections.map((section, index) => ({ ...section, number: sectionNumber(index) }));
 }
 
-const plural = (count, one, many) => `${String(count).padStart(2, '0')} ${count === 1 ? one : many}`;
-
-/** What each section holds, as a short count: "14 papers", "05 frames". `null` when it holds no list. */
-function sectionCount(site, id) {
-  switch (id) {
-    case 'research':
-      return plural(site.research.length, 'paper', 'papers');
-    case 'work':
-      return plural(site.work.length, 'entry', 'entries');
-    case 'journeys':
-      return plural(site.journeys.length, 'journey', 'journeys');
-    case 'photos':
-      return plural(
-        site.photoGroups.reduce((sum, group) => sum + group.photos.length, 0),
-        'frame',
-        'frames',
-      );
-    default:
-      return null;
-  }
-}
-
-const panelHead = (site, { id, label, number }) => {
-  const count = sectionCount(site, id);
-  return lines(
+const panelHead = ({ id, label, number }) =>
+  lines(
     '<header class="panel-head">',
     `<p class="panel-number">${number}</p>`,
     `<h2 class="label" id="${id}-title">${bracket(label)}</h2>`,
-    count ? `<p class="panel-count label">${bracket(count)}</p>` : '',
     '</header>',
   );
-};
 
 const panelOpen = ({ id }) => `<section class="panel panel-${id}" id="${id}" aria-labelledby="${id}-title">`;
 
@@ -83,21 +58,18 @@ function introSheet(site) {
   return frames.length === 0 ? '' : `<ul class="contact-sheet intro-sheet">${frames.join('')}</ul>`;
 }
 
-/** The intro's table of contents: every later section with what it holds. */
-function contents(site, sections) {
+/** The intro's table of contents: every later section, by number and name. */
+function contents(sections) {
   const rows = sections
     .filter((section) => section.id !== 'intro')
-    .map((section) => {
-      const count = sectionCount(site, section.id);
-      return lines(
+    .map((section) =>
+      lines(
         `<li><a href="#${section.id}">`,
         `<span class="contents-number">${section.number}</span>`,
         `<span class="contents-name">${escapeHtml(section.label)}</span>`,
-        '<span class="contents-leader" aria-hidden="true"></span>',
-        `<span class="contents-count">${count ? escapeHtml(count) : 'Contact'}</span>`,
         '</a></li>',
-      );
-    });
+      ),
+    );
   return lines(
     '<div class="contents">',
     `<p class="label contents-title">${bracket('Contents')}</p>`,
@@ -120,7 +92,7 @@ function renderIntro(site, section, sections) {
     `<div><dt class="label">${bracket('Now')}</dt><dd>${now}</dd></div>`,
     `<div><dt class="label">${bracket('Mail')}</dt><dd>${mailLink(person.email)}</dd></div>`,
     '</dl>',
-    contents(site, sections),
+    contents(sections),
     `<p class="scroll-hint label" aria-hidden="true">${bracket('Scroll →')}</p>`,
     introSheet(site),
     '</section>',
@@ -133,14 +105,13 @@ function paperSource(url) {
   return arxiv ? `arXiv ${arxiv[1]}` : 'Paper';
 }
 
-function renderPaper(site, paper, number) {
+function renderPaper(site, paper) {
   const meta = inline(dateLabel(paper.date), labelSpan(paper.topic), paper.draft ? draftBadge() : '');
   const authors = paper.authors
     .map((name) => (name === site.person.name ? `<strong>${escapeHtml(name)}</strong>` : escapeHtml(name)))
     .join(', ');
   return lines(
     '<li class="paper">',
-    `<p class="paper-number">${number}</p>`,
     `<p class="meta">${meta}</p>`,
     `<h3 class="paper-title"><a href="${escapeHtml(paper.url)}">${escapeHtml(paper.title)}</a></h3>`,
     `<p class="paper-authors">${authors}</p>`,
@@ -149,14 +120,13 @@ function renderPaper(site, paper, number) {
   );
 }
 
-/** Papers newest first, numbered so the oldest is 01 and a new paper never renumbers the rest. */
+/** Papers newest first. */
 function renderResearch(site, section) {
-  const total = site.research.length;
   return lines(
     panelOpen(section),
-    panelHead(site, section),
-    '<ol class="paper-list" reversed>',
-    ...site.research.map((paper, i) => renderPaper(site, paper, String(total - i).padStart(2, '0'))),
+    panelHead(section),
+    '<ol class="paper-list">',
+    ...site.research.map((paper) => renderPaper(site, paper)),
     '</ol>',
     '</section>',
   );
@@ -177,7 +147,7 @@ function renderWorkItem(item) {
 }
 
 function renderWork(site, section) {
-  return lines(panelOpen(section), panelHead(site, section), '<ol class="work-list">', ...site.work.map(renderWorkItem), '</ol>', '</section>');
+  return lines(panelOpen(section), panelHead(section), '<ol class="work-list">', ...site.work.map(renderWorkItem), '</ol>', '</section>');
 }
 
 function renderJourneyCard(journey) {
@@ -197,7 +167,7 @@ function renderJourneyCard(journey) {
 function renderJourneys(site, section) {
   return lines(
     panelOpen(section),
-    panelHead(site, section),
+    panelHead(section),
     '<ul class="journey-list">',
     ...site.journeys.map(renderJourneyCard),
     '</ul>',
@@ -230,7 +200,7 @@ function renderPhotoGroup(group, index) {
 function renderPhotos(site, section) {
   return lines(
     panelOpen(section),
-    panelHead(site, section),
+    panelHead(section),
     '<div class="photo-groups">',
     ...site.photoGroups.map(renderPhotoGroup),
     '</div>',
@@ -249,7 +219,7 @@ function renderAbout(site, section) {
   ];
   return lines(
     panelOpen(section),
-    panelHead(site, section),
+    panelHead(section),
     `<div class="about-text">${(site.about ?? []).map((paragraph) => `<p>${escapeHtml(paragraph)}</p>`).join('')}</div>`,
     '<dl class="facts contact">',
     ...rows.map(([name, value]) => `<div><dt class="label">${bracket(name)}</dt><dd>${value}</dd></div>`),

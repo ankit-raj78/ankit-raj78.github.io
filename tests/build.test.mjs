@@ -619,12 +619,12 @@ test('the command line prints a summary line and exits 1 on a content error', as
   assert.deepEqual(await fs.readdir(occupied), ['keep.txt']);
 });
 
-test('the research panel lists papers newest first, numbered from the oldest, owner in bold', async () => {
+test('the research panel lists papers newest first, owner in bold, with no counts or numbers', async () => {
   const drafts = await read((await build(FIXTURE, true)).outDir, 'index.html');
   const papers = [...drafts.matchAll(/<li class="paper">([\s\S]*?)<\/li>/g)].map((m) => m[1]);
   assert.equal(papers.length, 2);
-  assert.deepEqual(papers.map((paper) => /<p class="paper-number">(\d+)<\/p>/.exec(paper)[1]), ['02', '01']);
   const [newer, older] = papers;
+  assert.ok(newer.trimStart().startsWith('<p class="meta">'), 'a paper starts with its date, not a number');
   assert.ok(newer.includes('[ 01 MAY 2026 ]') && newer.includes('[ DOCUMENT FORGERY ]'));
   assert.ok(
     newer.includes(
@@ -635,31 +635,39 @@ test('the research panel lists papers newest first, numbered from the oldest, ow
   assert.ok(newer.includes('<p class="paper-authors">Co Author, <strong>Test Owner</strong>, Third Author</p>'));
   assert.ok(newer.includes('[ ARXIV 2605.00001 ]'));
   assert.ok(older.includes('[ PAPER ]') && older.includes('[ DRAFT ]'));
-  assert.ok(drafts.includes('<ol class="paper-list" reversed>'));
-  assert.ok(drafts.includes('[ 02 PAPERS ]'));
+  assert.ok(drafts.includes('<ol class="paper-list">'));
 
   const pub = await read((await build(FIXTURE, false)).outDir, 'index.html');
-  assert.ok(pub.includes('[ 01 PAPER ]'));
   assert.ok(!pub.includes('Unfinished Paper'));
   assert.equal((pub.match(/<li class="paper">/g) ?? []).length, 1);
-  assert.ok(pub.includes('<p class="paper-number">01</p>'));
 });
 
-test('the intro has a table of contents with what each section holds', async () => {
+test('no section header or contents row counts what the section holds', async () => {
+  for (const drafts of [true, false]) {
+    const html = await read((await build(FIXTURE, drafts)).outDir, 'index.html');
+    const heads = [...html.matchAll(/<header class="panel-head">([\s\S]*?)<\/header>/g)].map((m) => m[1]);
+    assert.ok(heads.length >= 5);
+    for (const head of heads) assert.doesNotMatch(head, /\[ \d+ [A-Z]+ \]/, head);
+    assert.doesNotMatch(html, /\b\d+ (papers?|entries|entry)\b/i);
+    assert.ok(!html.includes('paper-number') && !html.includes('contents-count') && !html.includes('panel-count'));
+  }
+});
+
+test('the intro has a table of contents with each later section by number and name', async () => {
   const html = await read((await build(FIXTURE, true)).outDir, 'index.html');
   const start = html.indexOf('id="intro"');
   const intro = html.slice(start, html.indexOf('<section class="panel', start));
   const rows = [
     ...intro.matchAll(
-      /<li><a href="#(\w+)">\s*<span class="contents-number">(\d+)<\/span>\s*<span class="contents-name">(\w+)<\/span>\s*<span class="contents-leader" aria-hidden="true"><\/span>\s*<span class="contents-count">([^<]+)<\/span>\s*<\/a><\/li>/g,
+      /<li><a href="#(\w+)">\s*<span class="contents-number">(\d+)<\/span>\s*<span class="contents-name">(\w+)<\/span>\s*<\/a><\/li>/g,
     ),
   ].map((m) => m.slice(1));
   assert.deepEqual(rows, [
-    ['research', '02', 'RESEARCH', '02 papers'],
-    ['work', '03', 'WORK', '02 entries'],
-    ['journeys', '04', 'JOURNEYS', '03 journeys'],
-    ['photos', '05', 'PHOTOS', '05 frames'],
-    ['about', '06', 'ABOUT', 'Contact'],
+    ['research', '02', 'RESEARCH'],
+    ['work', '03', 'WORK'],
+    ['journeys', '04', 'JOURNEYS'],
+    ['photos', '05', 'PHOTOS'],
+    ['about', '06', 'ABOUT'],
   ]);
   assert.ok(intro.includes('[ CONTENTS ]'));
   assert.ok(!/<a href="#\w+" data-section/.test(intro), 'contents links never take the current-section mark');
