@@ -207,6 +207,45 @@ test('horizontal mode needs both width and height, in the stylesheet and the scr
   assert.ok(!/matchMedia\('\(min-width: 960px\)'\)/.test(script), 'site.mjs has no width-only query');
 });
 
+/** The top-level rules whose selector list includes `selector`. */
+const topLevel = (selector) => rules.filter((rule) => rule.media === '' && selectors(rule).includes(selector));
+/** The last value of `prop` across the top-level rules for `selector`. */
+const topValue = (selector, prop) => topLevel(selector).map((rule) => value(rule, prop)).filter(Boolean).at(-1);
+
+test('journey body styles headings, lists, quotes and rules', () => {
+  for (const heading of ['.article-body h2', '.article-body h3']) {
+    assert.equal(topValue(heading, 'font-family'), 'var(--mono)', heading);
+    assert.equal(topValue(heading, 'text-transform'), 'uppercase', heading);
+    assert.equal(topValue(heading, 'font-weight'), '300', heading);
+    assert.match(topValue(heading, 'letter-spacing') ?? '', /^\d*\.?\d+em$/, heading);
+    assert.match(topValue(heading, 'margin') ?? topValue(heading, 'margin-top') ?? '', /^[1-9]/, `${heading} has space above`);
+  }
+  for (const list of ['.article-body ul', '.article-body ol']) {
+    assert.equal(topValue(list, 'font-family'), 'var(--sans)', list);
+    assert.match(topValue(list, 'padding-left') ?? '', /^[1-9]/, `${list} is indented`);
+  }
+  assert.equal(topValue('.article-body blockquote', 'border-left'), '1px solid var(--rule)');
+  for (const prop of ['border', 'background', 'background-color', 'padding-block']) {
+    assert.equal(topValue('.article-body blockquote', prop), undefined, `blockquote has no box (${prop})`);
+  }
+  assert.equal(topValue('.article-body hr', 'border'), '0');
+  assert.equal(topValue('.article-body hr', 'border-top'), '1px dashed var(--rule)');
+});
+
+test('a long single word wraps in titles and captions', () => {
+  for (const selector of ['.article-title', '.journey-title', '.work-title', '.intro-name', '.caption', '.article-body figcaption']) {
+    assert.equal(topValue(selector, 'overflow-wrap'), 'anywhere', selector);
+  }
+});
+
+test('the journey body column is set by its width alone', () => {
+  for (const rule of rules.filter((r) => selectors(r).includes('.article-body'))) {
+    assert.equal(value(rule, 'max-width'), undefined, `max-width in "${rule.selector}"`);
+  }
+  assert.equal(topValue('.article-body', 'width'), 'min(100% - 2 * var(--gutter), var(--column))');
+  assert.equal(topValue('.about-text', 'max-width'), '65ch');
+});
+
 test('reduced motion is respected', () => {
   const reduced = rules.filter((rule) => rule.media.includes('(prefers-reduced-motion: reduce)'));
   assert.ok(reduced.length > 0, 'a (prefers-reduced-motion: reduce) block');

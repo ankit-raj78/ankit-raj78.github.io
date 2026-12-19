@@ -17,7 +17,7 @@ export function renderHome(site) {
   const body = lines(
     renderSkipLink('intro'),
     renderMasthead({ person, sections, pageBase: '' }),
-    '<main id="track" class="track" tabindex="0" aria-label="Sections. Scroll sideways or use the arrow keys.">',
+    '<main id="track" class="track" tabindex="0" aria-label="Sections">',
     ...sections.map((section) => renderSection(site, section)),
     '</main>',
     renderTicks(sections),

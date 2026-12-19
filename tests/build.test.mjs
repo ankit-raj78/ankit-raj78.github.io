@@ -205,6 +205,10 @@ test('a public build with only draft journeys and photos renders intro, work, ab
   assert.deepEqual(sectionIds(html), ['intro', 'work', 'about']);
   assert.deepEqual(panelNumbers(html), ['01', '02', '03']);
   assert.deepEqual(mastheadTexts(html), ['[ WORK ]', '[ ABOUT ]']);
+  assert.deepEqual(
+    [...html.matchAll(/<a class="ticks-major"[^>]* aria-label="([^"]*)">/g)].map((m) => m[1]),
+    ['01 Intro', '02 Work', '03 About'],
+  );
   assert.ok(!html.includes('[ DRAFT ]'));
   assert.ok(!html.includes('intro-sheet'), 'no contact sheet without photos');
   assert.equal(await exists(path.join(outDir, 'journeys')), false);
@@ -227,17 +231,18 @@ test('drafts build renders five sections in order with bracket labels', async ()
   assert.ok(html.includes('[ DRAFT ]'));
   assert.ok(html.includes('[ 04 FRAMES ]') && html.includes('[ 01 FRAME ]'));
   assert.ok(html.includes('id="place-1"') && html.includes('id="place-2"'));
-  const ticks = [...html.matchAll(/<a class="ticks-major" href="#(\w+)" data-section="(\w+)">(\d+)<\/a>/g)];
+  const ticks = [...html.matchAll(/<a class="ticks-major" href="#(\w+)" data-section="(\w+)" aria-label="([^"]*)">(\d+)<\/a>/g)];
   assert.deepEqual(
-    ticks.map((m) => [m[1], m[2], m[3]]),
+    ticks.map((m) => [m[1], m[2], m[3], m[4]]),
     [
-      ['intro', 'intro', '01'],
-      ['work', 'work', '02'],
-      ['journeys', 'journeys', '03'],
-      ['photos', 'photos', '04'],
-      ['about', 'about', '05'],
+      ['intro', 'intro', '01 Intro', '01'],
+      ['work', 'work', '02 Work', '02'],
+      ['journeys', 'journeys', '03 Journeys', '03'],
+      ['photos', 'photos', '04 Photos', '04'],
+      ['about', 'about', '05 About', '05'],
     ],
   );
+  assert.ok(html.includes('<main id="track" class="track" tabindex="0" aria-label="Sections">'), 'the track is named for what it holds');
   assert.equal((html.match(/class="ticks-minor"/g) ?? []).length, 20);
   assert.equal((html.match(/<li class="frame">/g) ?? []).length, 2 + 5, 'two intro frames plus five in the photo groups');
 });
