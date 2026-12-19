@@ -187,3 +187,58 @@ test('person, work and slug rules name their paths', async () => {
     await rejectsAt(loadContent(await fixture(site)), fieldPath);
   }
 });
+
+test('draft must be a boolean wherever it appears', async () => {
+  const cases = [
+    [(s) => { s.work[0].draft = 'yes'; }, 'work[0].draft'],
+    [(s) => { s.journeys[0].draft = 1; }, 'journeys[0].draft'],
+    [(s) => { s.journeys[0].lead.draft = 'true'; }, 'journeys[0].lead.draft'],
+    [(s) => { s.photoGroups[0].draft = 'false'; }, 'photoGroups[0].draft'],
+    [(s) => { s.photoGroups[0].photos[0].draft = null; }, 'photoGroups[0].photos[0].draft'],
+  ];
+  for (const [mutate, fieldPath] of cases) {
+    const site = validSite();
+    mutate(site);
+    await rejectsAt(loadContent(await fixture(site)), fieldPath);
+  }
+});
+
+test('draft: true and draft: false are both accepted', async () => {
+  const site = validSite();
+  site.work[0].draft = true;
+  site.journeys[0].draft = false;
+  site.photoGroups[0].draft = true;
+  site.photoGroups[0].photos[0].draft = false;
+  const loaded = await loadContent(await fixture(site));
+  assert.equal(loaded.work[0].draft, true);
+});
+
+test('photo and lead src must be plain relative paths', async () => {
+  const bad = ['/etc/passwd', 'https://example.com/a.svg', 'file:///etc/passwd', '../x.svg', 'samples/../x.svg', 'C:\\x.svg'];
+  for (const src of bad) {
+    const inGroup = validSite();
+    inGroup.photoGroups[0].photos[0].src = src;
+    await assert.rejects(loadContent(await fixture(inGroup)), (err) => {
+      assert.ok(err instanceof ContentError);
+      assert.equal(err.path, 'photoGroups[0].photos[0].src', src);
+      assert.match(err.message, /relative path/, src);
+      return true;
+    });
+    const lead = validSite();
+    lead.journeys[0].lead.src = src;
+    await rejectsAt(loadContent(await fixture(lead)), 'journeys[0].lead.src');
+  }
+});
+
+test('body image src must be a plain relative path', async () => {
+  const bad = ['/samples/x.svg', 'https://example.com/a.svg', '../x.svg', 'samples/../samples/x.svg'];
+  for (const src of bad) {
+    const body = `<img src="${src}" alt="x" width="10" height="10">`;
+    await assert.rejects(loadContent(await fixture(validSite(), { bodies: { one: body } })), (err) => {
+      assert.ok(err instanceof ContentError);
+      assert.equal(err.path, 'journeys[0].body', src);
+      assert.match(err.message, /relative path/, src);
+      return true;
+    });
+  }
+});

@@ -1,0 +1,413 @@
+import { test, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { execFile } from 'node:child_process';
+import fs from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { promisify } from 'node:util';
+import { buildSite, outDirProblem } from '../src/build.mjs';
+import { loadContent, selectContent } from '../src/content.mjs';
+import { renderHome } from '../src/render/home.mjs';
+import { sectionsFor } from '../src/render/sections.mjs';
+
+const run = promisify(execFile);
+
+const REPO = fileURLToPath(new URL('../', import.meta.url));
+const REAL = fileURLToPath(new URL('../content/', import.meta.url));
+const FIXTURE = fileURLToPath(new URL('./fixtures/content/', import.meta.url));
+
+const tempDirs = [];
+after(() => Promise.all(tempDirs.map((dir) => fs.rm(dir, { recursive: true, force: true }))));
+
+async function tempDir(prefix = 'site-') {
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), prefix));
+  tempDirs.push(dir);
+  return dir;
+}
+
+const builds = new Map();
+/** Build once per (content, drafts) pair and share the result; tests only read it. */
+function build(contentDir, drafts) {
+  const key = `${contentDir}|${drafts}`;
+  if (!builds.has(key)) {
+    builds.set(
+      key,
+      tempDir().then(async (outDir) => ({ outDir, ...(await buildSite({ contentDir, outDir, drafts })) })),
+    );
+  }
+  return builds.get(key);
+}
+
+const read = (outDir, file) => fs.readFile(path.join(outDir, file), 'utf8');
+const exists = (file) => fs.access(file).then(() => true, () => false);
+
+async function htmlFiles(outDir) {
+  const entries = await fs.readdir(outDir, { recursive: true });
+  return entries.filter((file) => file.endsWith('.html')).sort();
+}
+
+const sectionIds = (html) => [...html.matchAll(/<section class="panel[^"]*" id="([^"]+)"/g)].map((m) => m[1]);
+const panelNumbers = (html) => [...html.matchAll(/<p class="panel-number">([^<]*)<\/p>/g)].map((m) => m[1]);
+const mastheadTexts = (html) => {
+  const nav = html.match(/<nav class="masthead-nav"[^>]*>([\s\S]*?)<\/nav>/)[1];
+  return [...nav.matchAll(/<a [^>]*>([^<]*)<\/a>/g)].map((m) => m[1]);
+};
+
+function attributes(tag) {
+  const attrs = {};
+  for (const m of tag.replace(/^<\w+/, '').replace(/\/?>$/, '').matchAll(/([\w:-]+)(?:="([^"]*)")?/g)) {
+    attrs[m[1]] = m[2] ?? '';
+  }
+  return attrs;
+}
+
+const imgTags = (html) => html.match(/<img\b[^>]*>/g) ?? [];
+
+const BADGE = '<span class="label label-draft">[ DRAFT ]</span>';
+/** The `.meta` line that comes right before a heading with the given class and text. */
+const metaBefore = (html, headingClass, title) => {
+  const pattern = new RegExp(`<p class="meta">((?:(?!</p>)[\\s\\S])*)</p>\\s*<h3 class="${headingClass}">${title}</h3>`);
+  return html.match(pattern)?.[1];
+};
+
+test('public build of real content renders intro, work, about as 01-03', async () => {
+  const { outDir, pages } = await build(REAL, false);
+  assert.deepEqual(pages, ['index.html']);
+  const html = await read(outDir, 'index.html');
+  assert.deepEqual(sectionIds(html), ['intro', 'work', 'about']);
+  assert.deepEqual(panelNumbers(html), ['01', '02', '03']);
+  assert.deepEqual(mastheadTexts(html), ['[ WORK ]', '[ ABOUT ]']);
+  for (const file of await htmlFiles(outDir)) {
+    const text = await read(outDir, file);
+    assert.ok(!text.includes('[ DRAFT ]'), `${file} has a draft label`);
+    assert.ok(!/sample/i.test(text), `${file} mentions a sample`);
+  }
+  assert.equal(await exists(path.join(outDir, 'journeys')), false);
+  assert.equal(await exists(path.join(outDir, 'samples')), false);
+  assert.ok(!html.includes('intro-sheet'), 'no contact sheet without photos');
+  for (const asset of ['assets/css/site.css', 'assets/js/site.mjs']) {
+    assert.ok(await exists(path.join(outDir, asset)), asset);
+  }
+});
+
+test('first screen carries name, affiliation and email', async () => {
+  const { outDir } = await build(REAL, false);
+  const html = await read(outDir, 'index.html');
+  const start = html.indexOf('<section class="panel panel-intro"');
+  const end = html.indexOf('<section class="panel', start + 1);
+  const intro = html.slice(start, end);
+  for (const text of ['Ankit Raj', 'Scam AI', 'ankit@scam.ai']) assert.ok(intro.includes(text), text);
+  assert.ok(intro.includes('href="mailto:ankit@scam.ai"'));
+  assert.ok(intro.includes('href="https://scam.ai"'));
+});
+
+test('drafts build renders five sections in order with bracket labels', async () => {
+  const { outDir, pages } = await build(REAL, true);
+  assert.deepEqual(pages, ['index.html', 'journeys/sample-journey-one.html', 'journeys/sample-journey-two.html']);
+  const html = await read(outDir, 'index.html');
+  assert.deepEqual(sectionIds(html), ['intro', 'work', 'journeys', 'photos', 'about']);
+  assert.deepEqual(panelNumbers(html), ['01', '02', '03', '04', '05']);
+  assert.deepEqual(mastheadTexts(html), ['[ WORK ]', '[ JOURNEYS ]', '[ PHOTOS ]', '[ ABOUT ]']);
+  assert.ok(html.includes('[ DRAFT ]'));
+  assert.ok(html.includes('[ 05 FRAMES ]'));
+  assert.ok(html.includes('[ 03 FRAMES ]'));
+  assert.ok(html.includes('id="place-1"') && html.includes('id="place-2"'));
+  const ticks = [...html.matchAll(/<a class="ticks-major" href="#(\w+)" data-section="(\w+)">(\d+)<\/a>/g)];
+  assert.deepEqual(
+    ticks.map((m) => [m[1], m[2], m[3]]),
+    [
+      ['intro', 'intro', '01'],
+      ['work', 'work', '02'],
+      ['journeys', 'journeys', '03'],
+      ['photos', 'photos', '04'],
+      ['about', 'about', '05'],
+    ],
+  );
+  assert.equal((html.match(/class="ticks-minor"/g) ?? []).length, 20);
+  assert.equal((html.match(/<li class="frame">/g) ?? []).length, 2 + 8, 'two intro frames plus eight in the photo groups');
+});
+
+test('sectionsFor numbers only the sections that render', async () => {
+  const site = await loadContent(REAL);
+  assert.deepEqual(sectionsFor(selectContent(site, { drafts: false })), [
+    { id: 'intro', label: null, number: '01' },
+    { id: 'work', label: 'WORK', number: '02' },
+    { id: 'about', label: 'ABOUT', number: '03' },
+  ]);
+  assert.deepEqual(
+    sectionsFor(selectContent(site, { drafts: true })).map((s) => s.id),
+    ['intro', 'work', 'journeys', 'photos', 'about'],
+  );
+});
+
+test('every image is lazy with alt and dimensions, except the lead', async () => {
+  let leads = 0;
+  for (const [contentDir, drafts] of [[REAL, true], [FIXTURE, true], [FIXTURE, false]]) {
+    const { outDir } = await build(contentDir, drafts);
+    for (const file of await htmlFiles(outDir)) {
+      const tags = imgTags(await read(outDir, file));
+      assert.ok(tags.length > 0, `${file} has images`);
+      const pageLeads = tags.filter((tag) => attributes(tag).class === 'lead');
+      assert.equal(pageLeads.length, file.startsWith('journeys/') ? 1 : 0, `${file} lead count`);
+      leads += pageLeads.length;
+      for (const tag of tags) {
+        const attrs = attributes(tag);
+        assert.ok(attrs.alt && attrs.alt.trim() !== '', `${file}: alt in ${tag}`);
+        assert.match(attrs.width, /^[1-9]\d*$/, `${file}: width in ${tag}`);
+        assert.match(attrs.height, /^[1-9]\d*$/, `${file}: height in ${tag}`);
+        assert.equal(attrs.decoding, 'async', `${file}: decoding in ${tag}`);
+        if (attrs.class === 'lead') {
+          assert.equal(attrs.loading, 'eager', tag);
+          assert.equal(attrs.fetchpriority, 'high', tag);
+        } else {
+          assert.equal(attrs.loading, 'lazy', `${file}: loading in ${tag}`);
+          assert.equal(attrs.fetchpriority, undefined, `${file}: fetchpriority in ${tag}`);
+        }
+      }
+    }
+  }
+  assert.ok(leads >= 4, 'lead images were checked');
+});
+
+test('every internal link and asset resolves', async () => {
+  const external = /^(https?:|mailto:|data:|\/\/)/;
+  let checked = 0;
+  for (const [contentDir, drafts] of [[REAL, true], [REAL, false], [FIXTURE, true], [FIXTURE, false]]) {
+    const { outDir } = await build(contentDir, drafts);
+    for (const file of await htmlFiles(outDir)) {
+      const html = await read(outDir, file);
+      for (const [, url] of html.matchAll(/\s(?:href|src)="([^"]*)"/g)) {
+        if (external.test(url)) continue;
+        assert.ok(!url.startsWith('/'), `${file}: root-relative URL ${url}`);
+        const [target, fragment] = url.split('#');
+        const targetFile =
+          target === '' ? path.join(outDir, file) : path.resolve(outDir, path.dirname(file), decodeURI(target));
+        assert.ok(await exists(targetFile), `${file}: ${url} does not resolve`);
+        if (fragment) {
+          const targetHtml = await fs.readFile(targetFile, 'utf8');
+          assert.ok(targetHtml.includes(`id="${fragment}"`), `${file}: no id="${fragment}" in ${path.basename(targetFile)}`);
+        }
+        checked += 1;
+      }
+    }
+  }
+  assert.ok(checked > 50, `checked ${checked} links`);
+});
+
+test('journey page shows tags, title, date and read time', async () => {
+  const { outDir } = await build(FIXTURE, false);
+  const html = await read(outDir, 'journeys/himalaya-trek.html');
+  assert.ok(html.startsWith('<!DOCTYPE html>'));
+  assert.ok(html.includes('<title>Over the pass · Test Owner</title>'));
+  assert.ok(html.includes('<body class="page-journey">'));
+  assert.ok(html.includes('<li class="label">[ HIMALAYA ]</li>') && html.includes('<li class="label">[ TREK ]</li>'));
+  assert.match(html, /<h1 class="article-title">Over the pass<\/h1>/);
+  assert.ok(html.includes('<time class="label" datetime="2026-03-14">[ 14 MAR 2026 ]</time>'));
+  assert.match(html, /<span class="label">\[ \d+ MIN READ \]<\/span>/);
+  const lead = imgTags(html).map(attributes).filter((attrs) => attrs.class === 'lead');
+  assert.equal(lead.length, 1);
+  assert.ok(lead[0].src.startsWith('../'), lead[0].src);
+  assert.ok(html.includes('<figcaption class="caption">2026.03 · 28.0000° N, 85.0000° E</figcaption>'));
+  assert.ok(!html.includes('<script'), 'no script on journey pages');
+  assert.ok(!html.includes('id="track"') && !html.includes('class="ticks"'));
+  assert.ok(html.includes('<a class="skip-link" href="#main">'));
+  assert.ok(html.includes('<main class="article" id="main">'));
+  assert.ok(html.includes('<a class="masthead-name" href="../index.html#intro">Test Owner</a>'));
+  assert.deepEqual(mastheadTexts(html), ['[ WORK ]', '[ JOURNEYS ]', '[ PHOTOS ]', '[ ABOUT ]']);
+  assert.ok(html.includes('<a href="../index.html#journeys" data-section="journeys" aria-current="true">[ JOURNEYS ]</a>'));
+  assert.equal((html.match(/aria-current/g) ?? []).length, 1);
+  assert.ok(
+    html.includes(
+      '<footer class="site-footer"><p>Test Owner · <a href="https://acme.example">Acme Labs</a> · <a href="mailto:owner@acme.example">owner@acme.example</a></p></footer>',
+    ),
+  );
+
+  const older = await read(outDir, 'journeys/older-trip.html');
+  assert.ok(!older.includes('<figcaption class="caption">'), 'a lead without date or coordinates has no caption');
+});
+
+test('journey pager links newer and older journeys', async () => {
+  const { outDir } = await build(FIXTURE, false);
+  const newest = await read(outDir, 'journeys/himalaya-trek.html');
+  const oldest = await read(outDir, 'journeys/older-trip.html');
+  assert.ok(!newest.includes('rel="prev"') && !newest.includes('NEWER'));
+  assert.ok(newest.includes('<a class="label" rel="next" href="older-trip.html">[ OLDER → ]</a>'));
+  assert.ok(newest.includes('<a class="label" href="../index.html#journeys">[ ALL JOURNEYS ]</a>'));
+  assert.ok(oldest.includes('<a class="label" rel="prev" href="himalaya-trek.html">[ ← NEWER ]</a>'));
+  assert.ok(!oldest.includes('rel="next"') && !oldest.includes('OLDER'));
+  assert.ok(oldest.includes('[ ALL JOURNEYS ]'));
+});
+
+test('content is escaped', async () => {
+  const { outDir } = await build(FIXTURE, false);
+  const html = await read(outDir, 'index.html');
+  assert.ok(html.includes('&lt;b&gt;Bold &amp; &quot;quoted&quot;&lt;/b&gt;'));
+  assert.ok(!html.includes('<b>Bold'));
+  assert.ok(html.includes('Source code for &lt;b&gt;Bold &amp; &quot;quoted&quot;&lt;/b&gt;'));
+  assert.ok(html.includes('Second about paragraph with &lt;angle&gt; brackets &amp; an ampersand.'));
+});
+
+test('body images are prefixed and lazy', async () => {
+  const { outDir } = await build(FIXTURE, false);
+  const html = await read(outDir, 'journeys/himalaya-trek.html');
+  const tag = imgTags(html).find((t) => t.includes('b.svg'));
+  const attrs = attributes(tag);
+  assert.equal(attrs.src, '../photos/b.svg');
+  assert.equal(attrs.loading, 'lazy', 'an author-set loading attribute is overridden');
+  assert.equal(attrs.decoding, 'async');
+  assert.equal(attrs.alt, 'A bend in the path');
+  assert.equal(tag.match(/loading=/g).length, 1);
+  assert.ok(await exists(path.join(outDir, 'photos/b.svg')));
+  assert.ok(html.includes('<figcaption>Path · 2026.03 · 28.0000° N, 85.0000° E</figcaption>'), 'rest of the body is untouched');
+});
+
+test('filenames with spaces are encoded and copied', async () => {
+  const { outDir } = await build(FIXTURE, false);
+  const html = await read(outDir, 'index.html');
+  assert.ok(html.includes('src="photos/Trail%20Head.JPG"'));
+  assert.ok(await exists(path.join(outDir, 'photos', 'Trail Head.JPG')));
+});
+
+test('a public build leaves out drafts and their files', async () => {
+  const { outDir, pages } = await build(FIXTURE, false);
+  assert.deepEqual(pages, ['index.html', 'journeys/himalaya-trek.html', 'journeys/older-trip.html']);
+  for (const file of pages) {
+    const html = await read(outDir, file);
+    for (const text of ['[ DRAFT ]', 'Unfinished', 'unfinished', 'Hidden place']) {
+      assert.ok(!html.includes(text), `${file} has "${text}"`);
+    }
+  }
+  for (const file of ['photos/hidden.svg', 'photos/draft-frame.svg', 'photos/lead-draft.svg', 'journeys/unfinished-trip.html']) {
+    assert.equal(await exists(path.join(outDir, file)), false, file);
+  }
+  const html = await read(outDir, 'index.html');
+  assert.ok(html.includes('[ 02 FRAMES ]'));
+  assert.deepEqual(sectionIds(html), ['intro', 'work', 'journeys', 'photos', 'about']);
+});
+
+test('a drafts build labels every draft item', async () => {
+  const { outDir, pages } = await build(FIXTURE, true);
+  assert.equal(pages.length, 4);
+  const html = await read(outDir, 'index.html');
+
+  assert.ok(metaBefore(html, 'work-title', 'Unfinished work')?.endsWith(` ${BADGE}`), 'draft work item');
+  assert.ok(!metaBefore(html, 'work-title', '&lt;b&gt;Bold &amp; &quot;quoted&quot;&lt;/b&gt;').includes('DRAFT'));
+  assert.ok(metaBefore(html, 'journey-title', 'An unfinished trip')?.endsWith(` ${BADGE}`), 'draft journey card');
+  assert.ok(!metaBefore(html, 'journey-title', 'Over the pass').includes('DRAFT'));
+  assert.match(html, /<h3 class="label" id="place-2">\[ HIDDEN PLACE \]<\/h3>\s*<span class="label label-draft">\[ DRAFT \]<\/span>/, 'draft group');
+  assert.ok(html.includes('[ 03 FRAMES ]') && html.includes('[ 01 FRAME ]'));
+  assert.ok(!html.includes('[ 01 FRAMES ]'));
+  assert.ok(
+    html.includes(`<figcaption class="caption">${BADGE} Valley floor · 2026.03 · 28.3000° N, 85.3000° E</figcaption>`),
+    'draft photo in a published group',
+  );
+  assert.equal((html.match(/label-draft/g) ?? []).length, 5, 'work item, journey card, group, photo, and the intro frame of the draft group');
+
+  const page = await read(outDir, 'journeys/unfinished-trip.html');
+  assert.match(page, /<p class="meta">(?:(?!<\/p>)[\s\S])*label-draft(?:(?!<\/p>)[\s\S])*<\/p>/, 'draft journey page');
+  assert.ok(!(await read(outDir, 'journeys/himalaya-trek.html')).includes('[ DRAFT ]'));
+  for (const file of ['photos/hidden.svg', 'photos/draft-frame.svg', 'photos/lead-draft.svg']) {
+    assert.ok(await exists(path.join(outDir, file)), file);
+  }
+});
+
+test('the intro contact sheet shows the first photo of up to three groups', async () => {
+  const site = selectContent(await loadContent(FIXTURE), { drafts: true });
+  const [group] = site.photoGroups;
+  site.photoGroups = [0, 1, 2, 3].map((i) => ({ ...group, place: `Place ${i}`, photos: [group.photos[i % 2], group.photos[1]] }));
+  const sheet = renderHome(site).match(/<ul class="contact-sheet intro-sheet">([\s\S]*?)<\/ul>/)[1];
+  assert.equal((sheet.match(/<li class="frame">/g) ?? []).length, 3);
+  assert.ok(sheet.includes('src="photos/a.svg"') && sheet.includes('src="photos/Trail%20Head.JPG"'));
+  assert.ok(!sheet.includes('draft-frame'));
+});
+
+test('the page head has fonts, stylesheet and search description', async () => {
+  const { outDir } = await build(REAL, false);
+  const html = await read(outDir, 'index.html');
+  assert.ok(html.includes('<title>Ankit Raj</title>'));
+  assert.ok(html.includes('<html lang="en">'));
+  assert.match(html, /<meta name="description" content="[^"]*Ankit Raj[^"]*Software engineer[^"]*Scam AI[^"]*">/);
+  assert.ok(
+    html.includes(
+      '<meta name="claude:search" content="A personal site in a field-journal style: engineering work, travel writing and photographs, laid out as numbered sections that scroll sideways on desktop. Monospace labels in square brackets, hairline rules and a contact-sheet photo grid.">',
+    ),
+  );
+  assert.ok(html.includes('<link rel="preconnect" href="https://fonts.googleapis.com">'));
+  assert.ok(html.includes('<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>'));
+  assert.ok(
+    html.includes(
+      '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@300;400&family=IBM+Plex+Sans:wght@400;500&display=swap">',
+    ),
+  );
+  assert.ok(html.includes('<link rel="stylesheet" href="assets/css/site.css">'));
+  assert.ok(html.includes('<script type="module" src="assets/js/site.mjs"></script>'));
+  assert.ok(html.includes('<body class="page-home">'));
+  assert.ok(html.includes(`<p class="colophon">© ${new Date().getFullYear()} Ankit Raj</p>`));
+  assert.ok(!html.includes('—'), 'no em dashes');
+  for (const row of ['[ NOW ]', '[ MAIL ]', '[ AFFILIATION ]', '[ ORCID ]', '[ LINKEDIN ]', '[ GITHUB ]', '[ SCROLL → ]']) {
+    assert.ok(html.includes(row), row);
+  }
+});
+
+test('outDir guard refuses dangerous targets', async () => {
+  // Every real build below targets a scratch folder, so a broken guard can only hurt that folder.
+  const dir = await tempDir('guard-');
+  await fs.writeFile(path.join(dir, 'keep.txt'), 'keep');
+  const inner = path.join(dir, 'content');
+  await fs.cp(FIXTURE, inner, { recursive: true });
+
+  await assert.rejects(buildSite({ contentDir: dir, outDir: dir }), /Refusing/);
+  await assert.rejects(buildSite({ contentDir: inner, outDir: dir }), /Refusing/);
+  await assert.rejects(buildSite({ contentDir: inner, outDir: inner }), /Refusing/);
+
+  const cwd = process.cwd();
+  process.chdir(dir);
+  try {
+    await assert.rejects(buildSite({ contentDir: FIXTURE, outDir: '.' }), /Refusing/);
+  } finally {
+    process.chdir(cwd);
+  }
+
+  assert.equal(await fs.readFile(path.join(dir, 'keep.txt'), 'utf8'), 'keep');
+  assert.ok(await exists(path.join(inner, 'site.json')));
+
+  // The rule itself, checked on made-up paths so nothing real is at stake.
+  const protectedPaths = { cwd: '/home/me/site', content: '/home/me/site/content', assets: '/home/me/site/assets' };
+  for (const out of ['/', '/home', '/home/me/site', '/home/me/site/content', '/home/me/site/assets']) {
+    assert.match(outDirProblem(out, protectedPaths) ?? '', /Refusing/, out);
+  }
+  for (const out of ['/home/me/site/dist', '/tmp/site-out']) assert.equal(outDirProblem(out, protectedPaths), null, out);
+});
+
+test('a build empties the output folder, but a content error leaves it alone', async () => {
+  const outDir = await tempDir('out-');
+  await fs.writeFile(path.join(outDir, 'stale.txt'), 'old');
+  await buildSite({ contentDir: FIXTURE, outDir });
+  assert.equal(await exists(path.join(outDir, 'stale.txt')), false);
+  assert.ok(await exists(path.join(outDir, 'index.html')));
+
+  const empty = await tempDir('empty-');
+  await assert.rejects(
+    buildSite({ contentDir: empty, outDir }),
+    (err) => err.name === 'ContentError' && /site\.json/.test(err.message),
+  );
+  assert.ok(await exists(path.join(outDir, 'index.html')), 'a failed build keeps the last good output');
+});
+
+test('the command line prints a summary line and exits 1 on a content error', async () => {
+  const cli = path.join(REPO, 'src/build.mjs');
+  const out = await tempDir('cli-');
+  const exec = (...args) => run(process.execPath, [cli, ...args], { cwd: REPO });
+
+  assert.equal((await exec('--out', out)).stdout, `Built 1 page to ${out} (drafts: off)\n`);
+  assert.equal((await exec('--drafts', '--out', out)).stdout, `Built 3 pages to ${out} (drafts: on)\n`);
+  assert.equal((await exec('--content', FIXTURE, '--out', out)).stdout, `Built 3 pages to ${out} (drafts: off)\n`);
+
+  const empty = await tempDir('empty-');
+  await assert.rejects(
+    exec('--content', empty, '--out', out),
+    (err) => err.code === 1 && /site\.json: file not found/.test(err.stderr),
+  );
+  await assert.rejects(exec('--content', empty, '--out', empty), (err) => err.code === 1 && /Refusing/.test(err.stderr));
+});

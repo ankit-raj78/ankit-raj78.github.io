@@ -1,0 +1,85 @@
+{
+  "person": {
+    "name": "Test Owner",
+    "tagline": "A fixture person for build tests.",
+    "role": "Engineer",
+    "affiliation": { "name": "Acme Labs", "url": "https://acme.example" },
+    "email": "owner@acme.example"
+  },
+  "links": [
+    { "label": "ORCID", "url": "https://orcid.org/0000-0000-0000-0000", "text": "0000-0000-0000-0000" },
+    { "label": "GitHub", "url": "https://github.com/test-owner", "text": "test-owner" }
+  ],
+  "about": [
+    "First about paragraph.",
+    "Second about paragraph with <angle> brackets & an ampersand."
+  ],
+  "work": [
+    {
+      "title": "<b>Bold & \"quoted\"</b>",
+      "year": 2026,
+      "stack": "Go · Docker",
+      "summary": "A published work item.",
+      "url": "https://github.com/test-owner/published"
+    },
+    {
+      "title": "Unfinished work",
+      "year": 2025,
+      "stack": "C",
+      "summary": "A draft work item.",
+      "url": "https://github.com/test-owner/unfinished",
+      "draft": true
+    }
+  ],
+  "journeys": [
+    {
+      "slug": "himalaya-trek",
+      "title": "Over the pass",
+      "date": "2026-03-14",
+      "tags": ["himalaya", "trek"],
+      "excerpt": "Six days up and over.",
+      "lead": {
+        "src": "photos/lead-trek.svg",
+        "alt": "A ridge at dawn",
+        "width": 40,
+        "height": 30,
+        "date": "2026-03",
+        "coords": "28.0000° N, 85.0000° E"
+      }
+    },
+    {
+      "slug": "older-trip",
+      "title": "An older trip",
+      "date": "2025-11-02",
+      "tags": ["city"],
+      "excerpt": "A weekend in town.",
+      "lead": { "src": "photos/lead-older.svg", "alt": "A street at night", "width": 40, "height": 30 }
+    },
+    {
+      "slug": "unfinished-trip",
+      "title": "An unfinished trip",
+      "date": "2026-01-20",
+      "tags": [],
+      "excerpt": "Not ready yet.",
+      "lead": { "src": "photos/lead-draft.svg", "alt": "A blank frame", "width": 40, "height": 30 },
+      "draft": true
+    }
+  ],
+  "photoGroups": [
+    {
+      "place": "Valley floor",
+      "photos": [
+        { "src": "photos/a.svg", "alt": "A green field", "width": 40, "height": 30, "date": "2026-03", "coords": "28.1000° N, 85.1000° E" },
+        { "src": "photos/Trail Head.JPG", "alt": "A trail head sign", "width": 40, "height": 30, "date": "2026-03", "coords": "28.2000° N, 85.2000° E" },
+        { "src": "photos/draft-frame.svg", "alt": "A frame not yet chosen", "width": 40, "height": 30, "date": "2026-03", "coords": "28.3000° N, 85.3000° E", "draft": true }
+      ]
+    },
+    {
+      "place": "Hidden place",
+      "draft": true,
+      "photos": [
+        { "src": "photos/hidden.svg", "alt": "A hidden corner", "width": 40, "height": 30, "date": "2026-01", "coords": "10.0000° N, 20.0000° E" }
+      ]
+    }
+  ]
+}

@@ -42,6 +42,24 @@ const ISO_MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
 const isNonEmptyString = (value) => typeof value === 'string' && value.trim() !== '';
 const isPositiveInteger = (value) => Number.isInteger(value) && value > 0;
 
+/**
+ * A path that stays inside the content folder: no leading slash, no URL scheme
+ * (which also rules out drive letters), and no ".." segment.
+ */
+function isPlainRelativePath(src) {
+  if (/^[/\\]/.test(src) || /^[a-z][a-z0-9+.-]*:/i.test(src)) return false;
+  return !src.split(/[/\\]/).includes('..');
+}
+
+const NOT_RELATIVE = 'must be a relative path inside the content folder (no leading "/", URL scheme or "..")';
+
+/** `draft`, when present, must be a boolean. */
+function validateDraft(item, fieldPath) {
+  if (item?.draft !== undefined && typeof item.draft !== 'boolean') {
+    throw new ContentError(`${fieldPath}.draft`, 'must be true or false');
+  }
+}
+
 function isRealDay(value) {
   if (typeof value !== 'string' || !ISO_DAY.test(value)) return false;
   const [y, m, d] = value.split('-').map(Number);
@@ -77,6 +95,7 @@ function validateWork(work) {
     if (typeof item.url !== 'string' || !item.url.startsWith('https://')) {
       throw new ContentError(`work[${i}].url`, 'must start with https://');
     }
+    validateDraft(item, `work[${i}]`);
   });
 }
 
@@ -89,6 +108,7 @@ function validateWork(work) {
  */
 async function validatePhoto(photo, fieldPath, contentDir, inGroup) {
   if (!isNonEmptyString(photo?.src)) throw new ContentError(`${fieldPath}.src`, 'must be a non-empty string');
+  if (!isPlainRelativePath(photo.src)) throw new ContentError(`${fieldPath}.src`, `${NOT_RELATIVE} (${photo.src})`);
   if (!(await fileExists(path.join(contentDir, photo.src)))) {
     throw new ContentError(`${fieldPath}.src`, `file not found (${photo.src})`);
   }
@@ -101,10 +121,19 @@ async function validatePhoto(photo, fieldPath, contentDir, inGroup) {
     }
     if (!isNonEmptyString(photo.coords)) throw new ContentError(`${fieldPath}.coords`, 'must be a non-empty string');
   }
+  validateDraft(photo, fieldPath);
 }
 
-/** Read the attributes of one `<img ...>` tag into a name -> value map (names lower-cased). */
-function imgAttributes(tag) {
+/** Matches one `<img ...>` tag, quoted attribute values (which may contain ">") included. */
+export const IMG_TAG = /<img\b(?:[^>"']|"[^"]*"|'[^']*')*>/gi;
+
+/**
+ * Read the attributes of one `<img ...>` tag into a name -> value map (names
+ * lower-cased, values as written: entities are not decoded).
+ * @param {string} tag
+ * @returns {Record<string, string>}
+ */
+export function imgAttributes(tag) {
   const attrs = {};
   const pattern = /([^\s"'<>/=]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+)))?/g;
   const inner = tag.replace(/^<img\b/i, '').replace(/\/?>$/, '');
@@ -116,10 +145,11 @@ function imgAttributes(tag) {
 
 /** Check every `<img>` in a journey body for alt, width, height and an existing src. */
 async function validateBodyImages(body, fieldPath, contentDir) {
-  for (const tag of body.match(/<img\b(?:[^>"']|"[^"]*"|'[^']*')*>/gi) ?? []) {
+  for (const tag of body.match(IMG_TAG) ?? []) {
     const attrs = imgAttributes(tag);
     const where = attrs.src ? ` (${attrs.src})` : '';
     if (!isNonEmptyString(attrs.src)) throw new ContentError(fieldPath, `<img> is missing src${where}`);
+    if (!isPlainRelativePath(attrs.src)) throw new ContentError(fieldPath, `<img> src ${NOT_RELATIVE}${where}`);
     if (!isNonEmptyString(attrs.alt)) throw new ContentError(fieldPath, `<img> is missing alt${where}`);
     for (const dim of ['width', 'height']) {
       if (!/^[1-9]\d*$/.test(attrs[dim] ?? '')) {
@@ -156,6 +186,7 @@ async function validateJourneys(journeys, contentDir) {
     if (!Array.isArray(journey.tags) || !journey.tags.every((tag) => typeof tag === 'string')) {
       throw new ContentError(`${at}.tags`, 'must be an array of strings');
     }
+    validateDraft(journey, at);
     await validatePhoto(journey.lead, `${at}.lead`, contentDir, false);
     journey.body = await loadBody(journey.slug, `${at}.body`, contentDir);
     await validateBodyImages(journey.body, `${at}.body`, contentDir);
@@ -165,6 +196,7 @@ async function validateJourneys(journeys, contentDir) {
 async function validatePhotoGroups(groups, contentDir) {
   requireArray(groups, 'photoGroups');
   for (const [i, group] of groups.entries()) {
+    validateDraft(group, `photoGroups[${i}]`);
     requireArray(group?.photos, `photoGroups[${i}].photos`);
     for (const [j, photo] of group.photos.entries()) {
       await validatePhoto(photo, `photoGroups[${i}].photos[${j}]`, contentDir, true);
