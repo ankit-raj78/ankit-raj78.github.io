@@ -237,6 +237,75 @@ test('person, work and slug rules name their paths', async () => {
   }
 });
 
+test('text the pages show must be non-empty strings, and link addresses https', async () => {
+  const cases = [
+    [(s) => { s.person.role = ''; }, 'person.role'],
+    [(s) => { delete s.person.role; }, 'person.role'],
+    [(s) => { s.person.tagline = '  '; }, 'person.tagline'],
+    [(s) => { delete s.person.tagline; }, 'person.tagline'],
+    [(s) => { s.links = {}; }, 'links'],
+    [(s) => { s.links[0].label = ''; }, 'links[0].label'],
+    [(s) => { s.links.push({ label: 'Site', url: 'https://x.example' }); }, 'links[1].text'],
+    [(s) => { s.links[0].url = 'http://github.com/x'; }, 'links[0].url'],
+    [(s) => { s.links[0].url = 'github.com/x'; }, 'links[0].url'],
+    [(s) => { s.links[0].text = ' '; }, 'links[0].text'],
+    [(s) => { s.work[0].title = ''; }, 'work[0].title'],
+    [(s) => { delete s.work[0].stack; }, 'work[0].stack'],
+    [(s) => { s.work[0].summary = 7; }, 'work[0].summary'],
+    [(s) => { s.journeys[0].title = ''; }, 'journeys[0].title'],
+    [(s) => { delete s.journeys[0].excerpt; }, 'journeys[0].excerpt'],
+    [(s) => { s.photoGroups[0].place = ' '; }, 'photoGroups[0].place'],
+  ];
+  for (const [mutate, fieldPath] of cases) {
+    const site = validSite();
+    mutate(site);
+    await assert.rejects(loadContent(await fixture(site)), (err) => {
+      assert.ok(err instanceof ContentError, `expected ContentError, got ${err}`);
+      assert.equal(err.path, fieldPath);
+      return true;
+    });
+  }
+});
+
+test('a lead photo may carry a date and coordinates, checked when present', async () => {
+  for (const date of ['2026-03', '2026-03-14']) {
+    const site = validSite();
+    site.journeys[0].lead = photo({ date, coords: '28.0000° N, 85.0000° E' });
+    const loaded = await loadContent(await fixture(site));
+    assert.equal(loaded.journeys[0].lead.date, date);
+  }
+  const cases = [
+    [(lead) => { lead.date = '2026-3'; }, 'journeys[0].lead.date'],
+    [(lead) => { lead.date = '2026-13'; }, 'journeys[0].lead.date'],
+    [(lead) => { lead.date = '2026-02-30'; }, 'journeys[0].lead.date'],
+    [(lead) => { lead.date = 202603; }, 'journeys[0].lead.date'],
+    [(lead) => { lead.coords = ''; }, 'journeys[0].lead.coords'],
+    [(lead) => { lead.coords = 28; }, 'journeys[0].lead.coords'],
+  ];
+  for (const [mutate, fieldPath] of cases) {
+    const site = validSite();
+    mutate(site.journeys[0].lead);
+    await assert.rejects(loadContent(await fixture(site)), (err) => {
+      assert.ok(err instanceof ContentError, `expected ContentError, got ${err}`);
+      assert.equal(err.path, fieldPath);
+      return true;
+    });
+  }
+});
+
+test('a lead photo cannot be a draft on its own', async () => {
+  for (const draft of [true, false]) {
+    const site = validSite();
+    site.journeys[0].lead.draft = draft;
+    await assert.rejects(loadContent(await fixture(site)), (err) => {
+      assert.ok(err instanceof ContentError, `expected ContentError, got ${err}`);
+      assert.equal(err.path, 'journeys[0].lead.draft');
+      assert.match(err.message, /mark the journey itself as a draft/);
+      return true;
+    });
+  }
+});
+
 test('draft must be a boolean wherever it appears', async () => {
   const cases = [
     [(s) => { s.work[0].draft = 'yes'; }, 'work[0].draft'],

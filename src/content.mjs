@@ -7,9 +7,10 @@ import path from 'node:path';
  * @property {string} alt     Non-empty description of the photo.
  * @property {number} width   Positive integer, pixels.
  * @property {number} height  Positive integer, pixels.
- * @property {string} [date]  YYYY-MM. Required on photos inside a photo group.
+ * @property {string} [date]  YYYY-MM. Required on photos inside a photo group; a journey's
+ *   lead may leave it out or use YYYY-MM-DD.
  * @property {string} [coords] Non-empty. Required on photos inside a photo group.
- * @property {boolean} [draft]
+ * @property {boolean} [draft] Not on a journey's lead: the journey itself is the draft.
  */
 
 /**
@@ -80,27 +81,50 @@ function requireArray(value, fieldPath) {
   if (!Array.isArray(value)) throw new ContentError(fieldPath, 'must be an array');
 }
 
-function validatePerson(person) {
-  if (!isNonEmptyString(person?.name)) throw new ContentError('person.name', 'must be a non-empty string');
-  if (!isNonEmptyString(person.email)) throw new ContentError('person.email', 'must be a non-empty string');
-  if (!isNonEmptyString(person.affiliation?.name)) {
-    throw new ContentError('person.affiliation.name', 'must be a non-empty string');
+function requireText(value, fieldPath) {
+  if (!isNonEmptyString(value)) throw new ContentError(fieldPath, 'must be a non-empty string');
+}
+
+function requireHttps(value, fieldPath) {
+  if (typeof value !== 'string' || !value.startsWith('https://')) {
+    throw new ContentError(fieldPath, 'must start with https://');
   }
+}
+
+function validatePerson(person) {
+  requireText(person?.name, 'person.name');
+  requireText(person.tagline, 'person.tagline');
+  requireText(person.role, 'person.role');
+  requireText(person.email, 'person.email');
+  requireText(person.affiliation?.name, 'person.affiliation.name');
+}
+
+/** The contact rows under About. The list may be left out; each row needs all three fields. */
+function validateLinks(links) {
+  if (links === undefined) return;
+  requireArray(links, 'links');
+  links.forEach((link, i) => {
+    requireText(link?.label, `links[${i}].label`);
+    requireHttps(link.url, `links[${i}].url`);
+    requireText(link.text, `links[${i}].text`);
+  });
 }
 
 function validateWork(work) {
   requireArray(work, 'work');
   work.forEach((item, i) => {
-    if (!Number.isInteger(item?.year)) throw new ContentError(`work[${i}].year`, 'must be an integer');
-    if (typeof item.url !== 'string' || !item.url.startsWith('https://')) {
-      throw new ContentError(`work[${i}].url`, 'must start with https://');
-    }
+    requireText(item?.title, `work[${i}].title`);
+    if (!Number.isInteger(item.year)) throw new ContentError(`work[${i}].year`, 'must be an integer');
+    requireText(item.stack, `work[${i}].stack`);
+    requireText(item.summary, `work[${i}].summary`);
+    requireHttps(item.url, `work[${i}].url`);
     validateDraft(item, `work[${i}]`);
   });
 }
 
 /**
- * Validate one photo. `inGroup` adds the date and coordinates the captions need.
+ * Validate one photo. `inGroup` adds the date and coordinates the captions need;
+ * otherwise it is a journey's lead, where both are optional and `draft` is not allowed.
  * @param {Photo} photo
  * @param {string} fieldPath
  * @param {string} contentDir
@@ -120,6 +144,19 @@ async function validatePhoto(photo, fieldPath, contentDir, inGroup) {
       throw new ContentError(`${fieldPath}.date`, 'must match YYYY-MM');
     }
     if (!isNonEmptyString(photo.coords)) throw new ContentError(`${fieldPath}.coords`, 'must be a non-empty string');
+  } else {
+    if (photo.date !== undefined && !(ISO_MONTH.test(photo.date) || isRealDay(photo.date))) {
+      throw new ContentError(`${fieldPath}.date`, 'must match YYYY-MM, or be a real date matching YYYY-MM-DD');
+    }
+    if (photo.coords !== undefined && !isNonEmptyString(photo.coords)) {
+      throw new ContentError(`${fieldPath}.coords`, 'must be a non-empty string');
+    }
+    if (photo.draft !== undefined) {
+      throw new ContentError(
+        `${fieldPath}.draft`,
+        'a lead photo cannot be a draft on its own; to keep it off the site, mark the journey itself as a draft',
+      );
+    }
   }
   validateDraft(photo, fieldPath);
 }
@@ -182,10 +219,12 @@ async function validateJourneys(journeys, contentDir) {
     }
     if (seen.has(journey.slug)) throw new ContentError(`${at}.slug`, `duplicate slug (${journey.slug})`);
     seen.add(journey.slug);
+    requireText(journey.title, `${at}.title`);
     if (!isRealDay(journey.date)) throw new ContentError(`${at}.date`, 'must be a real date matching YYYY-MM-DD');
     if (!Array.isArray(journey.tags) || !journey.tags.every((tag) => typeof tag === 'string')) {
       throw new ContentError(`${at}.tags`, 'must be an array of strings');
     }
+    requireText(journey.excerpt, `${at}.excerpt`);
     validateDraft(journey, at);
     await validatePhoto(journey.lead, `${at}.lead`, contentDir, false);
     journey.body = await loadBody(journey.slug, `${at}.body`, contentDir);
@@ -196,6 +235,7 @@ async function validateJourneys(journeys, contentDir) {
 async function validatePhotoGroups(groups, contentDir) {
   requireArray(groups, 'photoGroups');
   for (const [i, group] of groups.entries()) {
+    requireText(group?.place, `photoGroups[${i}].place`);
     validateDraft(group, `photoGroups[${i}]`);
     requireArray(group?.photos, `photoGroups[${i}].photos`);
     for (const [j, photo] of group.photos.entries()) {
@@ -222,6 +262,7 @@ export async function loadContent(contentDir) {
     throw err;
   }
   validatePerson(site.person);
+  validateLinks(site.links);
   validateWork(site.work);
   await validateJourneys(site.journeys, contentDir);
   await validatePhotoGroups(site.photoGroups, contentDir);
