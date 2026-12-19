@@ -1,6 +1,7 @@
 import { escapeHtml } from '../escape.mjs';
 import { sectionNumber } from '../format.mjs';
 import {
+  ARROW,
   affiliationLink,
   bracket,
   dateAndCoords,
@@ -9,9 +10,10 @@ import {
   externalLink,
   imgTag,
   inline,
-  labelSpan,
   lines,
   mailLink,
+  plainDate,
+  plainLabel,
   readTime,
   tagList,
 } from './parts.mjs';
@@ -58,29 +60,7 @@ function introSheet(site) {
   return frames.length === 0 ? '' : `<ul class="contact-sheet intro-sheet">${frames.join('')}</ul>`;
 }
 
-/** The intro's table of contents: every later section, by number and name. */
-function contents(sections) {
-  const rows = sections
-    .filter((section) => section.id !== 'intro')
-    .map((section) =>
-      lines(
-        `<li><a href="#${section.id}">`,
-        `<span class="contents-number">${section.number}</span>`,
-        `<span class="contents-name">${escapeHtml(section.label)}</span>`,
-        '</a></li>',
-      ),
-    );
-  return lines(
-    '<div class="contents">',
-    `<p class="label contents-title">${bracket('Contents')}</p>`,
-    '<ol class="contents-list">',
-    ...rows,
-    '</ol>',
-    '</div>',
-  );
-}
-
-function renderIntro(site, section, sections) {
+function renderIntro(site, section) {
   const { person } = site;
   const now = `${person.role ? `${escapeHtml(person.role)}, ` : ''}${affiliationLink(person)}`;
   return lines(
@@ -89,11 +69,9 @@ function renderIntro(site, section, sections) {
     `<h1 class="intro-name" id="intro-title">${escapeHtml(person.name)}</h1>`,
     person.tagline ? `<p class="intro-tagline">${escapeHtml(person.tagline)}</p>` : '',
     '<dl class="facts">',
-    `<div><dt class="label">${bracket('Now')}</dt><dd>${now}</dd></div>`,
-    `<div><dt class="label">${bracket('Mail')}</dt><dd>${mailLink(person.email)}</dd></div>`,
+    `<div><dt class="label">NOW</dt><dd>${now}</dd></div>`,
+    `<div><dt class="label">MAIL</dt><dd>${mailLink(person.email)}</dd></div>`,
     '</dl>',
-    contents(sections),
-    `<p class="scroll-hint label" aria-hidden="true">${bracket('Scroll →')}</p>`,
     introSheet(site),
     '</section>',
   );
@@ -105,17 +83,24 @@ function paperSource(url) {
   return arxiv ? `arXiv ${arxiv[1]}` : 'Paper';
 }
 
+/**
+ * One paper: date, topic and the link to the paper as plain labels beside the title and
+ * the authors. The title links to the paper too; the label is the link you can see.
+ */
 function renderPaper(site, paper) {
-  const meta = inline(dateLabel(paper.date), labelSpan(paper.topic), paper.draft ? draftBadge() : '');
+  const meta = inline(plainDate(paper.date), plainLabel(paper.topic), paper.draft ? draftBadge() : '');
   const authors = paper.authors
     .map((name) => (name === site.person.name ? `<strong>${escapeHtml(name)}</strong>` : escapeHtml(name)))
     .join(', ');
+  const url = escapeHtml(paper.url);
   return lines(
     '<li class="paper">',
+    '<div class="row-side">',
     `<p class="meta">${meta}</p>`,
-    `<h3 class="paper-title"><a href="${escapeHtml(paper.url)}">${escapeHtml(paper.title)}</a></h3>`,
+    `<p class="paper-source"><a class="label" href="${url}">${escapeHtml(paperSource(paper.url).toUpperCase())} ${ARROW}</a></p>`,
+    '</div>',
+    `<h3 class="paper-title"><a href="${url}">${escapeHtml(paper.title)}</a></h3>`,
     `<p class="paper-authors">${authors}</p>`,
-    `<p class="paper-source label">${bracket(paperSource(paper.url))}</p>`,
     '</li>',
   );
 }
@@ -132,16 +117,14 @@ function renderResearch(site, section) {
   );
 }
 
+/** One work entry: its kind (and year, when given) as plain labels beside a title that is the link. */
 function renderWorkItem(item) {
-  const meta = inline(labelSpan(item.year), item.stack ? labelSpan(item.stack) : '', item.draft ? draftBadge() : '');
+  const meta = inline(item.year === undefined ? '' : plainLabel(item.year), plainLabel(item.stack), item.draft ? draftBadge() : '');
   return lines(
     '<li class="work-item">',
     `<p class="meta">${meta}</p>`,
-    `<h3 class="work-title">${escapeHtml(item.title)}</h3>`,
+    `<h3 class="work-title"><a href="${escapeHtml(item.url)}">${escapeHtml(item.title)} ${ARROW}</a></h3>`,
     `<p class="work-summary">${escapeHtml(item.summary)}</p>`,
-    item.linkLabel
-      ? `<a class="label work-link" href="${escapeHtml(item.url)}" aria-label="${escapeHtml(`${item.linkLabel.replace(/\s*↗\s*$/, '')}: ${item.title}`)}">${bracket(item.linkLabel)}</a>`
-      : `<a class="label work-link" href="${escapeHtml(item.url)}" aria-label="Source code for ${escapeHtml(item.title)}">${bracket('Source ↗')}</a>`,
     '</li>',
   );
 }
@@ -183,13 +166,10 @@ function renderFrame(group, photo) {
 
 function renderPhotoGroup(group, index) {
   const id = `place-${index + 1}`;
-  const count = group.photos.length;
-  const frames = `${String(count).padStart(2, '0')} ${count === 1 ? 'frame' : 'frames'}`;
   return lines(
     `<section class="photo-group" aria-labelledby="${id}">`,
     `<h3 class="label" id="${id}">${bracket(group.place)}</h3>`,
     group.draft ? draftBadge() : '',
-    `<p class="photo-count label">${bracket(frames)}</p>`,
     '<ul class="contact-sheet">',
     ...group.photos.map((photo) => renderFrame(group, photo)),
     '</ul>',
@@ -210,10 +190,9 @@ function renderPhotos(site, section) {
 
 function renderAbout(site, section) {
   const { person } = site;
+  // The role and affiliation are in the intro; only the address is worth repeating here.
   const rows = [
     ['Mail', mailLink(person.email)],
-    ['Role', escapeHtml(person.role)],
-    ['Affiliation', affiliationLink(person)],
     ...(site.facts ?? []).map((fact) => [fact.label, escapeHtml(fact.text)]),
     ...(site.links ?? []).map((link) => [link.label, externalLink(link.url, link.text)]),
   ];
@@ -222,7 +201,7 @@ function renderAbout(site, section) {
     panelHead(section),
     `<div class="about-text">${(site.about ?? []).map((paragraph) => `<p>${escapeHtml(paragraph)}</p>`).join('')}</div>`,
     '<dl class="facts contact">',
-    ...rows.map(([name, value]) => `<div><dt class="label">${bracket(name)}</dt><dd>${value}</dd></div>`),
+    ...rows.map(([name, value]) => `<div><dt class="label">${escapeHtml(name.toUpperCase())}</dt><dd>${value}</dd></div>`),
     '</dl>',
     `<p class="colophon">© ${new Date().getFullYear()} ${escapeHtml(person.name)}</p>`,
     '</section>',
@@ -239,9 +218,8 @@ const RENDERERS = {
 };
 
 /**
- * One panel of the home page.
+ * One section of the home page.
  * @param {import('../content.mjs').Site} site
  * @param {{ id: string, label: string | null, number: string }} section
- * @param {{ id: string, label: string | null, number: string }[]} sections Every section, for the intro's contents.
  */
-export const renderSection = (site, section, sections) => RENDERERS[section.id](site, section, sections);
+export const renderSection = (site, section) => RENDERERS[section.id](site, section);

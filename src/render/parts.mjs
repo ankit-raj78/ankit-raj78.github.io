@@ -9,6 +9,15 @@ export const bracket = (text) => escapeHtml(label(text));
 export const labelSpan = (text, extraClass = '') =>
   `<span class="label${extraClass ? ` ${extraClass}` : ''}">${bracket(text)}</span>`;
 
+/** A label with no brackets, for the data in a row: `<span class="label">TEXT</span>`. */
+export const plainLabel = (text) => `<span class="label">${escapeHtml(String(text).toUpperCase())}</span>`;
+
+/** A date as a label with no brackets: `<time class="label" datetime="2026-03-14">14 MAR 2026</time>`. */
+export const plainDate = (iso) => `<time class="label" datetime="${escapeHtml(iso)}">${escapeHtml(formatDate(iso))}</time>`;
+
+/** The mark on a link that leaves the site, kept out of the link's spoken name. */
+export const ARROW = '<span aria-hidden="true">↗</span>';
+
 /** The marker every draft item carries in a draft build. */
 export const draftBadge = () => labelSpan('Draft', 'label-draft');
 
@@ -86,9 +95,17 @@ export const dateTime = (iso) => `<time class="label" datetime="${escapeHtml(iso
 /** A date as a plain label, for the journey card. */
 export const dateLabel = (iso) => labelSpan(formatDate(iso));
 
-/** "2026.03 · 00.0000° N, 00.0000° E": whichever of date and coordinates a photo has. */
+/**
+ * "2026.03 · 00.0000° N, 00.0000° E": whichever of date and coordinates a photo has.
+ * The coordinates never break across two lines.
+ */
 export const dateAndCoords = (photo) =>
-  [photo.date ? formatMonth(photo.date) : '', photo.coords].filter(Boolean).map(escapeHtml).join(' · ');
+  [
+    photo.date ? escapeHtml(formatMonth(photo.date)) : '',
+    photo.coords ? `<span class="nowrap">${escapeHtml(photo.coords)}</span>` : '',
+  ]
+    .filter(Boolean)
+    .join(' · ');
 
 /** An `<a>` to an outside address. */
 export const externalLink = (url, text) => `<a href="${escapeHtml(url)}">${escapeHtml(text)}</a>`;

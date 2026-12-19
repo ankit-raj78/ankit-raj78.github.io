@@ -271,43 +271,33 @@
   "work": [
     {
       "title": "Platform",
-      "year": 2026,
       "stack": "Infrastructure",
       "summary": "Deploying and running the detection API.",
-      "url": "https://scam.ai/platform",
-      "linkLabel": "Platform ↗"
+      "url": "https://scam.ai/platform"
     },
     {
       "title": "Document forgery detection",
-      "year": 2026,
       "stack": "Document forensics",
       "summary": "Detecting edited PDFs, such as bank statements.",
-      "url": "https://scam.ai/platform/loan-insurance-forgery",
-      "linkLabel": "Product ↗"
+      "url": "https://scam.ai/platform/loan-insurance-forgery"
     },
     {
       "title": "Guardian",
-      "year": 2026,
       "stack": "Backend",
       "summary": "The backend for Guardian, a scam-checking app.",
-      "url": "https://scam.ai/guardian",
-      "linkLabel": "Guardian ↗"
+      "url": "https://scam.ai/guardian"
     },
     {
       "title": "Face-swap detection",
-      "year": 2026,
       "stack": "Identity checks",
       "summary": "Testing and tuning face-swap detection for identity verification.",
-      "url": "https://scam.ai/solutions/kyc-idv",
-      "linkLabel": "KYC ↗"
+      "url": "https://scam.ai/solutions/kyc-idv"
     },
     {
       "title": "Halo",
-      "year": 2026,
       "stack": "On-device detection",
       "summary": "Deepfake detection for live video calls, on the device.",
-      "url": "https://scam.ai/halo",
-      "linkLabel": "Halo ↗"
+      "url": "https://scam.ai/halo"
     }
   ],
   "journeys": [

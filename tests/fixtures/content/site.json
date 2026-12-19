@@ -64,12 +64,10 @@
     },
     {
       "title": "Unfinished work",
-      "year": 2025,
       "stack": "C",
       "summary": "A draft work item.",
       "url": "https://github.com/test-owner/unfinished",
-      "draft": true,
-      "linkLabel": "Docs ↗"
+      "draft": true
     }
   ],
   "journeys": [

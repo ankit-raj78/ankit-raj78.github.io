@@ -365,7 +365,7 @@ test('body image src must be a plain relative path', async () => {
   }
 });
 
-test('papers, extra About rows and work link labels name their paths', async () => {
+test('papers and extra About rows name their paths', async () => {
   const cases = [
     [(s) => { s.research = {}; }, 'research'],
     [(s) => { s.research[0].title = ''; }, 'research[0].title'],
@@ -381,7 +381,6 @@ test('papers, extra About rows and work link labels name their paths', async () 
     [(s) => { s.facts = {}; }, 'facts'],
     [(s) => { s.facts[0].label = ''; }, 'facts[0].label'],
     [(s) => { delete s.facts[0].text; }, 'facts[0].text'],
-    [(s) => { s.work[0].linkLabel = ''; }, 'work[0].linkLabel'],
   ];
   for (const [mutate, fieldPath] of cases) {
     const site = validSite();

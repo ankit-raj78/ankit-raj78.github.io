@@ -21,7 +21,7 @@ import path from 'node:path';
  * @property {{ label: string, text: string }[]} [facts] Extra rows for About, such as education.
  * @property {{ title: string, authors: string[], date: string, topic: string, url: string, draft?: boolean }[]} research
  *   Papers the owner is an author of, newest first once loaded.
- * @property {{ title: string, year: number, stack: string, summary: string, url: string, linkLabel?: string, draft?: boolean }[]} work
+ * @property {{ title: string, year?: number, stack: string, summary: string, url: string, draft?: boolean }[]} work
  * @property {{ slug: string, title: string, date: string, tags: string[], excerpt: string, lead: Photo, body: string, draft?: boolean }[]} journeys
  * @property {{ place: string, photos: Photo[], draft?: boolean }[]} photoGroups
  */
@@ -146,11 +146,10 @@ function validateWork(work) {
   requireArray(work, 'work');
   work.forEach((item, i) => {
     requireText(item?.title, `work[${i}].title`);
-    if (!Number.isInteger(item.year)) throw new ContentError(`work[${i}].year`, 'must be an integer');
+    if (item.year !== undefined && !Number.isInteger(item.year)) throw new ContentError(`work[${i}].year`, 'must be an integer');
     requireText(item.stack, `work[${i}].stack`);
     requireText(item.summary, `work[${i}].summary`);
     requireHttps(item.url, `work[${i}].url`);
-    if (item.linkLabel !== undefined) requireText(item.linkLabel, `work[${i}].linkLabel`);
     validateDraft(item, `work[${i}]`);
   });
 }

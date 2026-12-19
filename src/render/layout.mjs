@@ -61,15 +61,15 @@ export function renderMasthead({ person, sections, pageBase, current }) {
 const sectionName = ({ label }) => (label ? label[0] + label.slice(1).toLowerCase() : 'Intro');
 
 /**
- * The scale along the bottom of the home page: one major tick per section, four minor between.
- * Each major tick shows the number and, beside it, the section's name ("02 Research"); the
- * name is hidden from screen readers in favour of the link's own name, "02 Research".
+ * The scale down the right edge of the home page in a wide window: one major tick per
+ * section, four minor between. Each major tick shows the section's number; the link's
+ * own name carries the section's name too ("02 Research").
  */
 export function renderTicks(sections) {
   const minor = '<span class="ticks-minor" aria-hidden="true"></span>'.repeat(4);
   const items = sections.map((section) => {
     const name = escapeHtml(`${section.number} ${sectionName(section)}`);
-    return `<li class="ticks-section"><a class="ticks-major" href="#${section.id}" data-section="${section.id}" aria-label="${name}">${section.number}<span class="ticks-name" aria-hidden="true">${escapeHtml(sectionName(section))}</span></a>${minor}</li>`;
+    return `<li class="ticks-section"><a class="ticks-major" href="#${section.id}" data-section="${section.id}" aria-label="${name}">${section.number}</a>${minor}</li>`;
   });
   return lines(
     '<nav class="ticks" aria-label="Section progress">',

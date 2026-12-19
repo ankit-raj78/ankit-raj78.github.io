@@ -27,11 +27,11 @@ Papers go in the `research` list in `content/site.json`, in any order; the site 
 - `authors` must include your name exactly as it is in `person.name`; the build stops otherwise. Your name is shown in bold.
 - `date` is the day the paper first appeared, as `YYYY-MM-DD`.
 - `topic` is any short phrase; the current papers use the topics on scam.ai/research.
-- An arXiv `url` shows as `[ ARXIV 2610.30758 ]`; any other link shows as `[ PAPER ]`.
+- An arXiv `url` shows as the link `ARXIV 2610.30758 ↗`; any other link shows as `PAPER ↗`. The title links to the paper too.
 
 ## Work and About
 
-Each `work` entry has `title`, `year`, `stack`, `summary` and `url`. Its link reads `[ SOURCE ↗ ]` unless you give it a `linkLabel`, such as `"Halo ↗"`. The `facts` list adds rows under About after the role and affiliation, for example `{ "label": "Education", "text": "Duke University · MS · 2024–2026" }`.
+Each `work` entry has `title`, `stack` (a short label for the kind of work), `summary` and `url`; the title is the link. Add a `year` only where it says something, such as a finished project. The `facts` list adds rows under About after the email, for example `{ "label": "Education", "text": "Duke University · MS · 2024–2026" }`.
 
 ## Add photos
 

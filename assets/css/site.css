@@ -9,10 +9,11 @@
   --sans: "IBM Plex Sans", "Helvetica Neue", Arial, sans-serif;
   --gutter: clamp(1rem, 2.5vw, 2.5rem);
   --column: 41rem; /* the journey column: about 65ch of body text */
+  --page: 72rem; /* the widest the home page's content runs */
   color-scheme: light;
 }
 
-/* Layout: in a window at least 960px wide and 600px tall the home panels scroll sideways in .track between a fixed masthead and tick scale; anything narrower or shorter gets one vertical column. */
+/* Layout: the home page is one column of numbered sections that scrolls down at every size. From 960px wide the masthead stays in view, labels hang in a column of their own beside the text, and a tick scale runs down the right edge. */
 
 /* ---------- Base ---------- */
 
@@ -80,10 +81,6 @@ b {
   outline-offset: 3px;
 }
 
-.track:focus-visible {
-  outline-offset: -2px;
-}
-
 /* ---------- Type: labels, captions, running text ---------- */
 
 .label,
@@ -93,12 +90,16 @@ b {
 .skip-link {
   font-family: var(--mono);
   font-weight: 400;
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
   line-height: 1.5;
   letter-spacing: 0.12em;
   text-transform: uppercase;
   font-variant-numeric: tabular-nums;
   text-wrap: balance;
+}
+
+.nowrap {
+  white-space: nowrap;
 }
 
 .label-draft {
@@ -194,7 +195,7 @@ b {
 }
 
 .masthead-nav a:hover,
-.work-link:hover,
+.paper-source a:hover,
 .article-pager a:hover,
 .ticks-major:hover {
   color: var(--ink);
@@ -237,10 +238,15 @@ b {
   flex-wrap: wrap;
   align-items: baseline;
   justify-content: space-between;
-  gap: 0.5rem 2rem;
-  padding: 1.125rem var(--gutter) 1rem;
+  gap: 0 2rem;
+  padding: 0.625rem var(--gutter) 0.5rem;
   border-bottom: 1px solid var(--rule);
   background-color: var(--paper);
+}
+
+.masthead-name,
+.masthead-nav a {
+  padding-block: 0.5rem;
 }
 
 .masthead-name {
@@ -254,7 +260,7 @@ b {
 .masthead-nav {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.25rem 1.25rem;
+  gap: 0 1.25rem;
 }
 
 .masthead-nav a {
@@ -294,6 +300,7 @@ b {
 .intro-tagline {
   max-width: 36ch;
   margin-top: 1.5rem;
+  font-weight: 400;
   color: var(--grey);
   line-height: 1.6;
 }
@@ -325,84 +332,72 @@ b {
 .facts dd {
   min-width: 0;
   font-weight: 400;
-  font-size: 0.875rem;
+  font-size: 1rem;
   overflow-wrap: anywhere;
 }
 
-.scroll-hint {
-  display: none;
-  color: var(--grey);
-}
-
-/* The intro's table of contents: number and name. */
-.contents {
-  margin-top: 2.5rem;
-}
-
-.contents-title {
-  margin-bottom: 0.5rem;
-  color: var(--grey);
-}
-
-.contents-list {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  border-top: 1px dashed var(--rule);
-}
-
-.contents-list a {
-  display: grid;
-  grid-template-columns: 2.5rem minmax(0, 1fr);
-  align-items: baseline;
-  column-gap: 0.75rem;
-  padding-block: 0.5rem;
-  border-bottom: 1px dashed var(--rule);
-  font-family: var(--mono);
-  font-weight: 400;
-  font-size: 0.8125rem;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  font-variant-numeric: tabular-nums;
-}
-
-.contents-number {
-  color: var(--grey);
-}
-
-.contents-list a:hover .contents-name {
-  text-decoration: underline;
-  text-decoration-thickness: 1px;
-  text-underline-offset: 0.3em;
-}
-
-/* Papers: date and topic, title, authors, source. */
-.paper-list {
+/* Papers and work entries are rows divided by dashed rules. In one column a paper reads
+   date and topic, title, authors, link; the wide layout moves the labels to the side. */
+.paper-list,
+.work-list,
+.journey-list,
+.contact-sheet {
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.paper {
+.paper,
+.work-item {
   display: grid;
   grid-auto-rows: min-content;
   align-content: start;
   row-gap: 0.5rem;
-  padding-block: 1rem 1.25rem;
+  padding-block: 1.125rem;
   border-top: 1px dashed var(--rule);
+}
+
+/* A paper's labels sit in one box in the markup; in one column the box dissolves so the
+   link can follow the authors. */
+.row-side {
+  display: contents;
+}
+
+.paper-title {
+  order: 1;
+}
+
+.paper-authors {
+  order: 2;
+}
+
+.paper-source {
+  order: 3;
+}
+
+.paper:first-child,
+.work-item:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+
+.paper:last-child,
+.work-item:last-child {
+  padding-bottom: 0;
 }
 
 .paper-title {
   font-family: var(--mono);
   font-weight: 400;
-  font-size: 0.9375rem;
+  font-size: 1rem;
   line-height: 1.45;
   letter-spacing: 0.01em;
   text-wrap: pretty;
   overflow-wrap: anywhere;
 }
 
-.paper-title a:hover {
+.paper-title a:hover,
+.work-title a:hover {
   text-decoration: underline;
   text-decoration-thickness: 1px;
   text-underline-offset: 0.25em;
@@ -422,35 +417,20 @@ b {
   color: var(--ink);
 }
 
-.paper-source {
+.paper-source a {
   color: var(--grey);
 }
 
-/* Date over topic (year over stack for work), always, so every title starts the same
-   distance down. */
-.paper > .meta,
-.work-item > .meta {
-  flex-direction: column;
-  gap: 0;
+/* In one column the labels run on one line with a dot between them. */
+.paper .meta,
+.work-item .meta {
+  gap: 0 0.625rem;
 }
 
-.work-list,
-.journey-list,
-.contact-sheet {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.work-item {
-  display: grid;
-  align-content: start;
-  gap: 0.625rem;
-}
-
-.work-link {
-  justify-self: start;
-  margin-top: 0.25rem;
+.paper .meta > * + *::before,
+.work-item .meta > * + *::before {
+  content: "·";
+  margin-right: 0.625rem;
 }
 
 .journey-link {
@@ -470,87 +450,76 @@ b {
   color: var(--ink);
 }
 
-.photo-count {
-  color: var(--grey);
-}
-
-.colophon {
-  color: var(--grey);
-}
-
-/* The tick scale only exists in horizontal mode. */
+/* The tick scale only shows in a wide window. */
 .ticks {
   display: none;
 }
 
-/* ---------- Vertical home (below 960px wide or 600px tall) ---------- */
+/* ---------- Home: sections down the page ---------- */
 
-@media (max-width: 959.98px), (max-height: 599.98px) {
-  .panel {
-    padding: 3rem var(--gutter);
-  }
+.panel {
+  padding: 3rem var(--gutter);
+}
 
-  .panel + .panel {
-    border-top: 1px solid var(--rule);
-  }
+.panel + .panel {
+  border-top: 1px solid var(--rule);
+}
 
-  .panel-intro {
-    padding-top: 2rem;
-  }
+.panel-intro {
+  padding-top: 2rem;
+}
 
-  .intro-sheet {
-    margin-top: 3rem;
-  }
+.intro-sheet {
+  margin-top: 3rem;
+}
 
-  .work-item + .work-item {
-    margin-top: 1.75rem;
-    padding-top: 1.75rem;
-    border-top: 1px dashed var(--rule);
-  }
+.panel-about > .facts {
+  margin-top: 2.5rem;
+}
 
-  .journey-list {
-    display: grid;
-    gap: 3rem;
-  }
+.journey-list {
+  display: grid;
+  gap: 3rem;
+}
 
-  .journey-card .frame img {
-    width: 100%;
-    height: auto;
-  }
+.journey-card .frame img {
+  width: 100%;
+  height: auto;
+}
 
-  .photo-groups {
-    display: grid;
-    gap: 4rem;
-  }
+.photo-groups {
+  display: grid;
+  gap: 4rem;
+}
 
-  .photo-group {
-    display: grid;
-    justify-items: start;
-    gap: 0.25rem;
-  }
+.photo-group {
+  display: grid;
+  justify-items: start;
+  gap: 0.25rem;
+}
 
-  .photo-group > .contact-sheet {
-    justify-self: stretch;
-    margin-top: 1.25rem;
-  }
+.photo-group > .contact-sheet {
+  justify-self: stretch;
+  margin-top: 1.25rem;
+}
 
-  .contact-sheet {
-    display: grid;
-    gap: 2.5rem;
-  }
+.contact-sheet {
+  display: grid;
+  gap: 2.5rem;
+}
 
-  /* A tall strip is held to most of a screen; it keeps its shape and sits left. */
-  .contact-sheet img {
-    width: 100%;
-    height: auto;
-    max-height: 78vh;
-    object-fit: contain;
-    object-position: left bottom;
-  }
+/* A tall strip is held to most of a screen; it keeps its shape and sits left. */
+.contact-sheet img {
+  width: 100%;
+  height: auto;
+  max-height: 78vh;
+  object-fit: contain;
+  object-position: left bottom;
+}
 
-  .colophon {
-    margin-top: 3rem;
-  }
+.colophon {
+  margin-top: 3rem;
+  color: var(--grey);
 }
 
 /* One column: frames step in from alternate sides. */
@@ -564,8 +533,8 @@ b {
   }
 }
 
-/* Two columns from 600px wide in vertical mode: the right column sits lower. */
-@media (min-width: 600px) and (max-width: 959.98px), (min-width: 600px) and (max-height: 599.98px) {
+/* Two columns from 600px wide: the right column sits lower. */
+@media (min-width: 600px) and (max-width: 959.98px) {
   .contact-sheet {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     align-items: start;
@@ -577,360 +546,226 @@ b {
   }
 }
 
-/* ---------- Horizontal home (960px wide and 600px tall, and up) ---------- */
+/* ---------- Wide windows (960px and up) ---------- */
 
-@media (min-width: 960px) and (min-height: 600px) {
-  html,
-  body {
-    height: 100%;
+@media (min-width: 960px) {
+  :root {
+    --label-col: 15rem; /* the column the labels hang in */
+    --col-gap: 2rem;
+    --page-edge: max(5rem, (100% - var(--page)) / 2);
   }
 
-  .page-home {
-    overflow: hidden;
-    --top: 5.5rem;
-    --bottom: 5.25rem;
-    --panel-x: clamp(2rem, 3.5vw, 3.5rem);
-    /* Tall frames: the screen less the masthead, panel head, tick scale, captions and
-       the deepest stagger step, held between 15rem and 62vh. */
-    --frame-h: clamp(15rem, (100vh - 18rem) * 0.84, 62vh);
-    /* A single frame is never wider than the screen less a label column. */
-    --frame-max-w: calc(100vw - 16rem);
+  /* The rules run the full width; what sits between them keeps to the page width. */
+  .masthead,
+  .panel {
+    padding-inline: var(--page-edge);
   }
 
   .page-home .masthead {
-    position: fixed;
+    position: sticky;
     top: 0;
-    right: 0;
-    left: 0;
     z-index: 2;
   }
 
-  .track {
-    position: relative;
-    display: flex;
-    height: 100%;
-    overflow-x: auto;
-    overflow-y: hidden;
-    overscroll-behavior-x: contain;
-    scroll-snap-type: x proximity;
-    scroll-behavior: smooth;
-    scrollbar-width: none;
-  }
-
-  .track::-webkit-scrollbar {
-    display: none;
-  }
-
   .panel {
-    display: flex;
-    flex: 0 0 auto;
-    flex-direction: column;
-    height: 100%;
-    padding: var(--top) var(--panel-x) var(--bottom);
-    scroll-snap-align: start;
+    padding-block: 4.5rem;
+    /* A section link lands with the section's head clear of the masthead. */
+    scroll-margin-top: 3.25rem;
   }
 
-  .panel + .panel {
-    border-left: 1px dashed var(--rule);
-  }
-
-  .panel:last-child {
-    padding-right: calc(var(--panel-x) + var(--gutter));
-  }
-
-  /* 01: name, facts and contents share one column as wide as the name; the first
-     frames, when there are any, stand beside them. */
   .panel-intro {
+    padding-top: 3rem;
+  }
+
+  .panel-head {
+    margin-bottom: 2.5rem;
+  }
+
+  /* Labels in one column, titles and text in the next, on the same two lines all the
+     way down the page. */
+  .facts {
+    grid-template-columns: var(--label-col) minmax(0, 1fr);
+    column-gap: var(--col-gap);
+  }
+
+  .paper,
+  .work-item {
+    grid-template-columns: var(--label-col) minmax(0, 1fr);
+    column-gap: var(--col-gap);
+  }
+
+  .paper > *,
+  .work-item > * {
+    grid-column: 2;
+    order: 0;
+  }
+
+  /* The labels stack beside the row: date, topic, link. */
+  .paper > .row-side,
+  .work-item > .meta {
+    grid-column: 1;
+    grid-row: 1 / span 2;
+    padding-top: 0.1875rem;
+  }
+
+  .row-side {
     display: grid;
-    grid-template-columns: minmax(24rem, max-content);
-    grid-template-rows: repeat(5, auto) 1fr;
-    align-content: stretch;
-    column-gap: clamp(3rem, 6vw, 7rem);
-    padding-left: var(--gutter);
+    align-content: start;
   }
 
+  .paper .meta,
+  .work-item .meta {
+    flex-direction: column;
+    gap: 0;
+  }
+
+  .paper .meta > * + *::before,
+  .work-item .meta > * + *::before {
+    content: none;
+  }
+
+  .paper-title {
+    max-width: 44rem;
+  }
+
+  .about-text {
+    margin-left: calc(var(--label-col) + var(--col-gap));
+  }
+
+  /* Journey cards three across, the middle one a step lower. */
+  .journey-list {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    align-items: start;
+    column-gap: 2.5rem;
+  }
+
+  .journey-card:nth-child(3n + 2) {
+    margin-top: 3.5rem;
+  }
+
+  /* 01 with photographs: the first frame stands beside the name. */
+  /* The frame spans every row and a last row that takes up the rest of its height, so the
+     name, tagline and facts keep their own spacing beside it. */
   .panel-intro:has(> .intro-sheet) {
-    grid-template-columns: minmax(24rem, max-content) auto;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: repeat(4, auto) 1fr;
+    align-items: start;
+    column-gap: 4rem;
   }
 
-  .panel-intro > * {
+  .panel-intro:has(> .intro-sheet) > * {
     grid-column: 1;
   }
 
   .panel-intro > .intro-sheet {
+    display: block;
     grid-column: 2;
     grid-row: 1 / -1;
+    margin-top: 0;
   }
 
-  .scroll-hint {
-    display: block;
-    grid-row: -2;
-    align-self: end;
+  .intro-sheet > .frame:nth-child(n + 2) {
+    display: none;
   }
 
-  /* Papers flow down then across, in rows that line up from column to column; the
-     number of rows follows the window's height (see the blocks after this one). */
-  .paper-list {
-    display: grid;
-    grid-auto-flow: column;
-    grid-template-rows: repeat(var(--paper-rows, 1), auto);
-    grid-auto-columns: 22rem;
-    column-gap: clamp(2rem, 3vw, 3rem);
-    align-content: start;
-  }
-
-  /* One column per entry, divided by hairlines. Each entry spans the list's four rows,
-     so dates, titles, summaries and links line up across every column. */
-  .work-list {
-    display: grid;
-    grid-auto-flow: column;
-    grid-template-rows: repeat(4, auto);
-    grid-auto-columns: 18rem;
-    column-gap: 4rem;
-    row-gap: 0.625rem;
-    align-content: start;
-  }
-
-  .work-item {
-    position: relative;
-    grid-row: span 4;
-    grid-template-rows: subgrid;
-  }
-
-  .work-item + .work-item::before {
-    content: "";
-    position: absolute;
-    top: 0;
-    bottom: 0;
-    left: -2rem;
-    border-left: 1px solid var(--rule);
-  }
-
-  /* 03: cards in a row, every second one a step lower. The photo gets what the
-     screen has left after the card's text and the step. */
-  .journey-list {
-    display: flex;
-    align-items: flex-start;
-    gap: clamp(2.5rem, 4vw, 4rem);
-  }
-
-  .journey-card {
-    --card-step: calc(var(--frame-h) * 0.12);
-    width: min-content;
-    min-width: 20rem;
-  }
-
-  .journey-card:nth-child(even) {
-    margin-top: var(--card-step);
-  }
-
-  .journey-card .frame img {
+  .intro-sheet img {
     width: auto;
-    height: min(var(--frame-h) * 0.7, 100vh - 26rem - var(--card-step));
-    max-width: var(--frame-max-w);
+    height: 26rem;
+    max-width: 22rem;
+    max-height: none;
     object-fit: cover;
   }
 
-  /* 04: each place is a strip of frames with its notes in a margin column. */
-  .photo-groups {
-    display: flex;
-    align-items: flex-start;
-  }
-
-  .photo-group {
-    display: grid;
-    grid-template-columns: 10rem auto;
-    grid-template-rows: auto auto 1fr;
+  /* The contact sheet: three frames across at three heights. */
+  .contact-sheet {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     align-items: start;
     column-gap: 2rem;
-    row-gap: 0.375rem;
-    padding-right: clamp(2rem, 3vw, 3rem);
   }
 
-  .photo-group + .photo-group {
-    padding-left: clamp(2rem, 3vw, 3rem);
-    border-left: 1px dashed var(--rule);
+  .contact-sheet > .frame:nth-child(3n + 2) {
+    margin-top: 3.5rem;
   }
 
-  .photo-group > * {
-    grid-column: 1;
+  .contact-sheet > .frame:nth-child(3n) {
+    margin-top: 1.5rem;
   }
 
-  .photo-group > .contact-sheet {
-    grid-column: 2;
-    grid-row: 1 / -1;
-  }
-
-  /* The contact sheet: tall frames at five different heights, repeating. */
-  .contact-sheet {
-    display: flex;
-    align-items: flex-start;
-    gap: clamp(1.5rem, 2.5vw, 2.5rem);
-  }
-
-  .contact-sheet > .frame:nth-child(5n + 2) {
-    margin-top: calc(var(--frame-h) * 0.15);
-  }
-
-  .contact-sheet > .frame:nth-child(5n + 3) {
-    margin-top: calc(var(--frame-h) * 0.05);
-  }
-
-  .contact-sheet > .frame:nth-child(5n + 4) {
-    margin-top: calc(var(--frame-h) * 0.19);
-  }
-
-  .contact-sheet > .frame:nth-child(5n) {
-    margin-top: calc(var(--frame-h) * 0.09);
-  }
-
-  .contact-sheet figure {
-    width: min-content;
-  }
-
-  /* A panorama wider than --frame-max-w keeps its shape and sits on its caption. */
-  .contact-sheet img {
-    width: auto;
-    height: var(--frame-h);
-    max-width: var(--frame-max-w);
-    object-fit: contain;
-    object-position: left bottom;
-  }
-
-  .contact-sheet .caption {
-    min-width: 14rem;
-  }
-
-  /* 05: text and contact rows side by side, the colophon at the foot. */
-  .panel-about {
-    display: grid;
-    grid-template-columns: minmax(0, 30rem) max-content;
-    grid-template-rows: auto auto 1fr;
-    column-gap: clamp(3rem, 5vw, 5rem);
-  }
-
-  .panel-about > .panel-head {
-    grid-column: 1 / -1;
-  }
-
-  .panel-about > .facts {
-    margin-top: 0;
-    align-self: start;
-  }
-
-  .panel-about > .colophon {
-    grid-column: 1 / -1;
-    align-self: end;
-  }
-
-  /* The scale: one major tick per panel and four minor ticks after it, each panel's
-     share set from its width by script, equal shares without it. */
+  /* The scale down the right edge: one major tick per section and four minor ticks
+     after it, each section's share set from its height by script, equal shares
+     without it. */
   .ticks {
     display: block;
     position: fixed;
+    top: 3.5rem;
     right: 0;
     bottom: 0;
-    left: 0;
-    z-index: 2;
-    padding: 0.75rem var(--gutter) 1.25rem;
+    z-index: 1;
+    width: 3.25rem;
+    padding: 1.5rem 1.125rem 1.5rem 0;
+    /* The section rules stop at the scale and do not run through it. */
     background-color: var(--paper);
   }
 
   .ticks-scale {
     display: flex;
-    height: 1.75rem;
+    flex-direction: column;
+    height: 100%;
     margin: 0;
     padding: 0;
     list-style: none;
-    border-right: 1px solid var(--ink);
-    border-bottom: 1px solid var(--rule);
+    border-right: 1px solid var(--rule);
+    border-bottom: 1px solid var(--ink);
   }
 
   .ticks-section {
     display: flex;
     flex: 1 1 0;
+    flex-direction: column;
     align-items: flex-end;
-    min-width: 0;
-    container: tick / inline-size;
+    min-height: 0;
   }
 
   .ticks-major,
   .ticks-minor {
     flex: 1 1 0;
-    min-width: 0;
-    border-left: 1px solid var(--grey);
+    min-height: 0;
+    border-top: 1px solid var(--grey);
   }
 
   .ticks-minor {
-    height: 0.375rem;
+    width: 0.375rem;
   }
 
   .ticks-major {
-    position: relative;
-    z-index: 1;
     align-self: stretch;
-    padding-left: 0.375rem;
-    border-left-color: var(--ink);
+    padding-top: 0.25rem;
+    border-top-color: var(--ink);
     font-family: var(--mono);
     font-weight: 400;
-    font-size: 0.625rem;
+    font-size: 0.6875rem;
     line-height: 1;
     letter-spacing: 0.08em;
-    white-space: nowrap;
     font-variant-numeric: tabular-nums;
     color: var(--grey);
   }
 
   .ticks-major[aria-current] {
-    border-left-color: var(--accent);
+    border-top-color: var(--accent);
   }
 
-  /* The name runs on over the section's minor ticks, which sit lower down. */
-  .ticks-name {
-    margin-left: 0.625rem;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-  }
-
-  /* The visible stretch of the track, as a bracket under the scale. */
+  /* The stretch of the page on screen, as a bracket outside the scale. */
   .ticks-cursor {
     --cursor-start: 0;
     --cursor-size: 0.2;
     position: absolute;
-    bottom: 0.75rem;
-    left: calc(var(--gutter) + var(--cursor-start) * (100% - 2 * var(--gutter)));
-    width: calc(var(--cursor-size) * (100% - 2 * var(--gutter)));
-    height: 0.5rem;
+    top: calc(1.5rem + var(--cursor-start) * (100% - 3rem));
+    right: 0.5rem;
+    width: 0.375rem;
+    height: calc(var(--cursor-size) * (100% - 3rem));
     border: 1px solid var(--accent);
-    border-top: 0;
-  }
-}
-
-/* Taller windows hold more papers per column: two rows from 800px, three from 1100px,
-   four from 1400px. A row is about 290px at most, and the masthead, panel head and
-   scale take about 220px. Only the horizontal paper list reads --paper-rows. */
-@media (min-height: 800px) {
-  .page-home {
-    --paper-rows: 2;
-  }
-}
-
-@media (min-height: 1100px) {
-  .page-home {
-    --paper-rows: 3;
-  }
-}
-
-@media (min-height: 1400px) {
-  .page-home {
-    --paper-rows: 4;
-  }
-}
-
-/* A section's name shows on the scale only where its share is wide enough for it. */
-@container tick (max-width: 8.5rem) {
-  .ticks-name {
-    display: none;
+    border-left: 0;
   }
 }
 
@@ -1103,8 +938,7 @@ b {
 /* ---------- Reduced motion ---------- */
 
 @media (prefers-reduced-motion: reduce) {
-  html,
-  .track {
+  html {
     scroll-behavior: auto;
   }
 

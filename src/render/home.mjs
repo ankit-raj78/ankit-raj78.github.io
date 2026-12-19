@@ -4,10 +4,10 @@ import { renderDocument, renderMasthead, renderSkipLink, renderTicks } from './l
 import { renderSection, sectionsFor } from './sections.mjs';
 
 const SEARCH_BLURB =
-  'A personal homepage in a field-journal style: research papers, engineering work, travel writing and photographs, laid out as numbered sections that scroll sideways on desktop. Monospace labels in square brackets, hairline rules, a table of contents and a tick-mark ruler. Also an academic homepage or author page.';
+  'A personal homepage in a field-journal style: research papers, engineering work, travel writing and photographs, laid out as numbered sections down one page. Monospace labels in square brackets, hairline rules and a tick-mark ruler. Also an academic homepage or author page.';
 
 /**
- * The home page: every section side by side in one scrolling track.
+ * The home page: every section, one under the other.
  * @param {import('../content.mjs').Site} site A site already narrowed to what this build shows.
  * @returns {string} A complete HTML document.
  */
@@ -17,8 +17,8 @@ export function renderHome(site) {
   const body = lines(
     renderSkipLink('intro'),
     renderMasthead({ person, sections, pageBase: '' }),
-    '<main id="track" class="track" tabindex="0" aria-label="Sections">',
-    ...sections.map((section) => renderSection(site, section, sections)),
+    '<main id="track" class="track">',
+    ...sections.map((section) => renderSection(site, section)),
     '</main>',
     renderTicks(sections),
     '<script type="module" src="assets/js/site.mjs"></script>',

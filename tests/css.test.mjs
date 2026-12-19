@@ -5,9 +5,9 @@ import fs from 'node:fs';
 const CSS_FILE = new URL('../assets/css/site.css', import.meta.url);
 const SCRIPT_FILE = new URL('../assets/js/site.mjs', import.meta.url);
 
-// Horizontal mode needs a wide and a tall enough window; anything else reads as one column.
-const HORIZONTAL = '(min-width: 960px) and (min-height: 600px)';
-const VERTICAL = '(max-width: 959.98px), (max-height: 599.98px)';
+// The page scrolls down at every size; from this width the labels hang in their own
+// column, the masthead stays in view and the tick scale shows.
+const WIDE = '(min-width: 960px)';
 
 /** Index of the `}` that closes the block whose `{` is at `open`. */
 function closingBrace(css, open) {
@@ -103,6 +103,10 @@ const rules = parseCss(source);
 const selectors = (rule) => splitTopLevel(rule.selector, ',');
 const value = (rule, prop) => rule.decls.findLast((decl) => decl.prop === prop)?.value;
 const allDecls = () => rules.flatMap((rule) => rule.decls.map((decl) => ({ ...decl, rule })));
+/** The top-level rules whose selector list includes `selector`. */
+const topLevel = (selector) => rules.filter((rule) => rule.media === '' && selectors(rule).includes(selector));
+/** The last value of `prop` across the top-level rules for `selector`. */
+const topValue = (selector, prop) => topLevel(selector).map((rule) => value(rule, prop)).filter(Boolean).at(-1);
 
 test('the parser reads rules, declarations and one level of @media', () => {
   const parsed = parseCss(`
@@ -188,38 +192,57 @@ test('labels are uppercase mono with tracking', () => {
   assert.ok(em >= 0.08 && em <= 0.2, `letter-spacing ${tracking}`);
 });
 
-test('track scrolls natively in horizontal mode', () => {
-  const track = rules.filter((rule) => rule.media === HORIZONTAL && selectors(rule).includes('.track'));
-  assert.ok(track.length > 0, `a .track rule inside ${HORIZONTAL}`);
-  const get = (prop) => track.map((rule) => value(rule, prop)).filter(Boolean).at(-1);
-  assert.equal(get('overflow-x'), 'auto');
-  assert.equal(get('overflow-y'), 'hidden');
-  assert.equal(get('scroll-snap-type'), 'x proximity');
-});
-
-test('horizontal mode needs both width and height, in the stylesheet and the script', () => {
-  const media = [...new Set(rules.map((rule) => rule.media))];
-  assert.ok(media.includes(HORIZONTAL), HORIZONTAL);
-  assert.ok(media.includes(VERTICAL), VERTICAL);
-  for (const condition of media) {
-    if (condition.includes('960px')) assert.equal(condition, HORIZONTAL);
-    if (condition.includes('959.98px')) assert.ok(condition.includes('(max-height: 599.98px)'), condition);
+test('the page scrolls down at every size: nothing scrolls sideways or traps the page', () => {
+  for (const { prop, value: v, rule } of allDecls()) {
+    const where = `${prop}: ${v} in "${rule.selector}"`;
+    if (prop.startsWith('overflow') && prop !== 'overflow-wrap') assert.fail(where);
+    if (prop.startsWith('scroll-snap')) assert.fail(where);
+    if (prop === 'scrollbar-width') assert.fail(where);
+    // No full-height box for the page to scroll inside.
+    if (prop === 'height' && /(^|,\s*)(html|body|\.page-home|\.track|\.panel)(,|$)/.test(rule.selector)) assert.fail(where);
   }
-  // The two-column contact sheet: vertical mode from 600px wide, short wide windows included.
-  const twoColumns = rules.filter((rule) => selectors(rule).includes('.contact-sheet') && value(rule, 'grid-template-columns'));
-  assert.deepEqual(
-    twoColumns.map((rule) => rule.media),
-    ['(min-width: 600px) and (max-width: 959.98px), (min-width: 600px) and (max-height: 599.98px)'],
-  );
-  const script = fs.readFileSync(SCRIPT_FILE, 'utf8');
-  assert.ok(script.includes(`matchMedia('${HORIZONTAL}')`), 'site.mjs uses the same query');
-  assert.ok(!/matchMedia\('\(min-width: 960px\)'\)/.test(script), 'site.mjs has no width-only query');
+  assert.ok(!rules.some((rule) => rule.selector.includes('::-webkit-scrollbar')), 'the scrollbar is left alone');
+  assert.ok(!rules.some((rule) => selectors(rule).includes('.track')), 'the track needs no styles of its own');
 });
 
-/** The top-level rules whose selector list includes `selector`. */
-const topLevel = (selector) => rules.filter((rule) => rule.media === '' && selectors(rule).includes(selector));
-/** The last value of `prop` across the top-level rules for `selector`. */
-const topValue = (selector, prop) => topLevel(selector).map((rule) => value(rule, prop)).filter(Boolean).at(-1);
+test('the wide layout starts at 960px, in one media query, and the script measures no window', () => {
+  const media = [...new Set(rules.map((rule) => rule.media))];
+  assert.ok(media.includes(WIDE), WIDE);
+  for (const condition of media) {
+    if (condition.includes('960px')) assert.equal(condition, WIDE);
+    assert.ok(!condition.includes('height'), `no layout depends on the window's height: ${condition}`);
+  }
+  // The two-column contact sheet fills the gap below the wide layout.
+  const sheetColumns = rules.filter((rule) => selectors(rule).includes('.contact-sheet') && value(rule, 'grid-template-columns'));
+  assert.deepEqual(
+    sheetColumns.map((rule) => rule.media),
+    ['(min-width: 600px) and (max-width: 959.98px)', WIDE],
+  );
+  // The masthead stays in view and the scale shows only in the wide layout.
+  const wide = (selector) => rules.filter((rule) => rule.media === WIDE && selectors(rule).includes(selector));
+  assert.equal(wide('.page-home .masthead').map((rule) => value(rule, 'position')).at(-1), 'sticky');
+  assert.equal(topValue('.ticks', 'display'), 'none');
+  assert.equal(wide('.ticks').map((rule) => value(rule, 'display')).at(-1), 'block');
+  assert.equal(wide('.ticks').map((rule) => value(rule, 'position')).at(-1), 'fixed');
+  assert.match(wide('.panel').map((rule) => value(rule, 'scroll-margin-top')).at(-1) ?? '', /^[1-9]/, 'section links land clear of the masthead');
+  const script = fs.readFileSync(SCRIPT_FILE, 'utf8');
+  assert.ok(!script.includes('matchMedia'), 'site.mjs has no layout query of its own');
+  for (const taken of ['wheel', 'keydown', 'preventDefault', 'scrollTo', 'scrollBy']) {
+    assert.ok(!script.includes(taken), `site.mjs leaves scrolling to the browser (${taken})`);
+  }
+});
+
+test('labels hang in one column across the wide layout', () => {
+  const wide = (selector) => rules.filter((rule) => rule.media === WIDE && selectors(rule).includes(selector));
+  for (const selector of ['.facts', '.paper', '.work-item']) {
+    assert.equal(
+      wide(selector).map((rule) => value(rule, 'grid-template-columns')).filter(Boolean).at(-1),
+      'var(--label-col) minmax(0, 1fr)',
+      selector,
+    );
+  }
+  assert.equal(wide('.about-text').map((rule) => value(rule, 'margin-left')).at(-1), 'calc(var(--label-col) + var(--col-gap))');
+});
 
 test('journey body styles headings, lists, quotes and rules', () => {
   for (const heading of ['.article-body h2', '.article-body h3']) {

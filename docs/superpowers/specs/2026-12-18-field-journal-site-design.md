@@ -96,3 +96,22 @@ Two jobs, in order:
 
 Exact spacing, the stagger pattern of the contact sheet, column widths in horizontal mode, and how many
 minor ticks sit between section ticks, within the constraints in the plan.
+
+## Changes after launch (the owner's decisions)
+
+These replace the matching lines above; the rest of this document stands as the record of the first build.
+
+- **2026-12-19, research first.** The section after the intro lists the owner's papers (title, authors, date,
+  topic, link). The work section describes work at Scam AI, in one plain line per entry, with no customer
+  names. The GitHub projects are gone.
+- **2026-12-19, what the owner does, never how much.** Nothing on the page counts or numbers its contents:
+  no paper or entry totals, no numbered papers, no frame counts per place. Section numbers (01, 02, ...)
+  stay; they name the sections.
+- **2026-12-19, the page scrolls down at every size.** The owner dropped the sideways scroll on desktop.
+  From 960px wide the masthead stays in view, labels hang in a column of their own beside the titles and
+  text, and the tick scale runs down the right edge with one major tick per section. Scrolling is the
+  browser's own, so the keyboard and wheel handling, the scroll hint and the intro's contents list (which
+  repeated the masthead) are gone.
+- **2026-12-19, after a design review** (see `2026-12-19-design-review.md`): brackets only on the masthead,
+  section names and draft markers; visible links on papers; work titles are their links; About repeats only
+  the email; labels a step larger.

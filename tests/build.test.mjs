@@ -69,9 +69,11 @@ const imgTags = (html) => html.match(/<img\b[^>]*>/g) ?? [];
 const BADGE = '<span class="label label-draft">[ DRAFT ]</span>';
 /** The `.meta` line that comes right before a heading with the given class and text. */
 const metaBefore = (html, headingClass, title) => {
-  // A paper's title is a link: <h3 class="paper-title"><a href="...">Title</a></h3>.
+  // A paper's labels end with its link before the title; paper and work titles are links,
+  // and a work title carries the outward arrow.
   const pattern = new RegExp(
-    `<p class="meta">((?:(?!</p>)[\\s\\S])*)</p>\\s*<h3 class="${headingClass}">(?:<a href="[^"]*">)?${title}(?:</a>)?</h3>`,
+    `<p class="meta">((?:(?!</p>)[\\s\\S])*)</p>\\s*(?:<p class="paper-source">(?:(?!</p>)[\\s\\S])*</p>\\s*</div>\\s*)?` +
+      `<h3 class="${headingClass}">(?:<a href="[^"]*">)?${title}(?: <span aria-hidden="true">↗</span>)?(?:</a>)?</h3>`,
   );
   return html.match(pattern)?.[1];
 };
@@ -236,25 +238,23 @@ test('drafts build renders six sections in order with bracket labels', async () 
   assert.deepEqual(panelNumbers(html), ['01', '02', '03', '04', '05', '06']);
   assert.deepEqual(mastheadTexts(html), ['[ RESEARCH ]', '[ WORK ]', '[ JOURNEYS ]', '[ PHOTOS ]', '[ ABOUT ]']);
   assert.ok(html.includes('[ DRAFT ]'));
-  assert.ok(html.includes('[ 04 FRAMES ]') && html.includes('[ 01 FRAME ]'));
   assert.ok(html.includes('id="place-1"') && html.includes('id="place-2"'));
   const ticks = [
-    ...html.matchAll(
-      /<a class="ticks-major" href="#(\w+)" data-section="(\w+)" aria-label="([^"]*)">(\d+)<span class="ticks-name" aria-hidden="true">([^<]*)<\/span><\/a>/g,
-    ),
+    ...html.matchAll(/<a class="ticks-major" href="#(\w+)" data-section="(\w+)" aria-label="([^"]*)">(\d+)<\/a>/g),
   ];
   assert.deepEqual(
-    ticks.map((m) => [m[1], m[2], m[3], m[4], m[5]]),
+    ticks.map((m) => [m[1], m[2], m[3], m[4]]),
     [
-      ['intro', 'intro', '01 Intro', '01', 'Intro'],
-      ['research', 'research', '02 Research', '02', 'Research'],
-      ['work', 'work', '03 Work', '03', 'Work'],
-      ['journeys', 'journeys', '04 Journeys', '04', 'Journeys'],
-      ['photos', 'photos', '05 Photos', '05', 'Photos'],
-      ['about', 'about', '06 About', '06', 'About'],
+      ['intro', 'intro', '01 Intro', '01'],
+      ['research', 'research', '02 Research', '02'],
+      ['work', 'work', '03 Work', '03'],
+      ['journeys', 'journeys', '04 Journeys', '04'],
+      ['photos', 'photos', '05 Photos', '05'],
+      ['about', 'about', '06 About', '06'],
     ],
   );
-  assert.ok(html.includes('<main id="track" class="track" tabindex="0" aria-label="Sections">'), 'the track is named for what it holds');
+  assert.ok(html.includes('<main id="track" class="track">'), 'the page itself scrolls, so the track is plain');
+  assert.ok(!html.includes('scroll-hint') && !html.includes('tabindex'), 'nothing hints at or takes over scrolling');
   assert.equal((html.match(/class="ticks-minor"/g) ?? []).length, 24);
   assert.equal((html.match(/<li class="frame">/g) ?? []).length, 2 + 5, 'two intro frames plus five in the photo groups');
 });
@@ -352,7 +352,7 @@ test('journey page shows tags, title, date and read time', async () => {
   const lead = imgTags(html).map(attributes).filter((attrs) => attrs.class === 'lead');
   assert.equal(lead.length, 1);
   assert.ok(lead[0].src.startsWith('../'), lead[0].src);
-  assert.ok(html.includes('<figcaption class="caption">2026.03 · 28.0000° N, 85.0000° E</figcaption>'));
+  assert.ok(html.includes('<figcaption class="caption">2026.03 · <span class="nowrap">28.0000° N, 85.0000° E</span></figcaption>'));
   assert.ok(!html.includes('<script'), 'no script on journey pages');
   assert.ok(!html.includes('id="track"') && !html.includes('class="ticks"'));
   assert.ok(html.includes('<a class="skip-link" href="#main">'));
@@ -388,7 +388,11 @@ test('content is escaped', async () => {
   const html = await read(outDir, 'index.html');
   assert.ok(html.includes('&lt;b&gt;Bold &amp; &quot;quoted&quot;&lt;/b&gt;'));
   assert.ok(!html.includes('<b>Bold'));
-  assert.ok(html.includes('Source code for &lt;b&gt;Bold &amp; &quot;quoted&quot;&lt;/b&gt;'));
+  assert.ok(
+    html.includes(
+      '<h3 class="work-title"><a href="https://github.com/test-owner/published">&lt;b&gt;Bold &amp; &quot;quoted&quot;&lt;/b&gt; <span aria-hidden="true">↗</span></a></h3>',
+    ),
+  );
   assert.ok(html.includes('Second about paragraph with &lt;angle&gt; brackets &amp; an ampersand.'));
 });
 
@@ -428,7 +432,6 @@ test('a public build leaves out drafts and their files', async () => {
     assert.equal(await exists(path.join(outDir, file)), false, file);
   }
   const html = await read(outDir, 'index.html');
-  assert.ok(html.includes('[ 03 FRAMES ]'));
   assert.deepEqual(sectionIds(html), ['intro', 'research', 'work', 'journeys', 'photos', 'about']);
   assert.deepEqual(panelNumbers(html), ['01', '02', '03', '04', '05', '06']);
   assert.deepEqual(mastheadTexts(html), ['[ RESEARCH ]', '[ WORK ]', '[ JOURNEYS ]', '[ PHOTOS ]', '[ ABOUT ]']);
@@ -444,10 +447,8 @@ test('a drafts build labels every draft item', async () => {
   assert.ok(metaBefore(html, 'journey-title', 'An unfinished trip')?.endsWith(` ${BADGE}`), 'draft journey card');
   assert.ok(!metaBefore(html, 'journey-title', 'Over the pass').includes('DRAFT'));
   assert.match(html, /<h3 class="label" id="place-2">\[ HIDDEN PLACE \]<\/h3>\s*<span class="label label-draft">\[ DRAFT \]<\/span>/, 'draft group');
-  assert.ok(html.includes('[ 04 FRAMES ]') && html.includes('[ 01 FRAME ]'));
-  assert.ok(!html.includes('[ 01 FRAMES ]'));
   assert.ok(
-    html.includes(`<figcaption class="caption">${BADGE} Valley floor · 2026.03 · 28.3000° N, 85.3000° E</figcaption>`),
+    html.includes(`<figcaption class="caption">${BADGE} Valley floor · 2026.03 · <span class="nowrap">28.3000° N, 85.3000° E</span></figcaption>`),
     'draft photo in a published group',
   );
   assert.ok(metaBefore(html, 'paper-title', 'Unfinished Paper')?.endsWith(` ${BADGE}`), 'draft paper');
@@ -483,7 +484,7 @@ test('the page head has fonts, stylesheet and search description', async () => {
   assert.ok(html.includes('<meta name="description" content="Test Owner · Engineer at Acme Labs">'));
   assert.ok(
     html.includes(
-      '<meta name="claude:search" content="A personal homepage in a field-journal style: research papers, engineering work, travel writing and photographs, laid out as numbered sections that scroll sideways on desktop. Monospace labels in square brackets, hairline rules, a table of contents and a tick-mark ruler. Also an academic homepage or author page.">',
+      '<meta name="claude:search" content="A personal homepage in a field-journal style: research papers, engineering work, travel writing and photographs, laid out as numbered sections down one page. Monospace labels in square brackets, hairline rules and a tick-mark ruler. Also an academic homepage or author page.">',
     ),
   );
   assert.ok(html.includes('<link rel="preconnect" href="https://fonts.googleapis.com">'));
@@ -498,10 +499,10 @@ test('the page head has fonts, stylesheet and search description', async () => {
   assert.ok(html.includes('<body class="page-home">'));
   assert.ok(html.includes(`<p class="colophon">© ${new Date().getFullYear()} Test Owner</p>`));
   assert.ok(!html.includes('—'), 'no em dashes');
-  for (const row of ['[ NOW ]', '[ MAIL ]', '[ AFFILIATION ]', '[ ORCID ]', '[ GITHUB ]', '[ SCROLL → ]']) {
-    assert.ok(html.includes(row), row);
+  for (const row of ['NOW', 'MAIL', 'ORCID', 'GITHUB']) {
+    assert.ok(html.includes(`<dt class="label">${row}</dt>`), row);
   }
-  assert.ok(!html.includes('[ LINKEDIN ]'), 'contact rows follow the links in the content');
+  assert.ok(!html.includes('<dt class="label">LINKEDIN</dt>'), 'contact rows follow the links in the content');
 });
 
 test('outDir guard refuses dangerous targets', async () => {
@@ -624,8 +625,13 @@ test('the research panel lists papers newest first, owner in bold, with no count
   const papers = [...drafts.matchAll(/<li class="paper">([\s\S]*?)<\/li>/g)].map((m) => m[1]);
   assert.equal(papers.length, 2);
   const [newer, older] = papers;
-  assert.ok(newer.trimStart().startsWith('<p class="meta">'), 'a paper starts with its date, not a number');
-  assert.ok(newer.includes('[ 01 MAY 2026 ]') && newer.includes('[ DOCUMENT FORGERY ]'));
+  assert.ok(newer.trimStart().startsWith('<div class="row-side">\n<p class="meta">'), 'a paper starts with its date, not a number');
+  assert.ok(
+    newer.includes(
+      '<p class="meta"><time class="label" datetime="2026-05-01">01 MAY 2026</time> <span class="label">DOCUMENT FORGERY</span></p>',
+    ),
+    'date and topic are plain labels, without brackets',
+  );
   assert.ok(
     newer.includes(
       '<h3 class="paper-title"><a href="https://arxiv.org/abs/2605.00001">Fixture Paper on &lt;Forgery&gt; &amp; &quot;Quotes&quot;</a></h3>',
@@ -633,8 +639,12 @@ test('the research panel lists papers newest first, owner in bold, with no count
     'title links to the paper, escaped',
   );
   assert.ok(newer.includes('<p class="paper-authors">Co Author, <strong>Test Owner</strong>, Third Author</p>'));
-  assert.ok(newer.includes('[ ARXIV 2605.00001 ]'));
-  assert.ok(older.includes('[ PAPER ]') && older.includes('[ DRAFT ]'));
+  assert.ok(
+    newer.includes('<p class="paper-source"><a class="label" href="https://arxiv.org/abs/2605.00001">ARXIV 2605.00001 <span aria-hidden="true">↗</span></a></p>'),
+    'the arXiv id is a link you can see',
+  );
+  assert.ok(older.includes('<a class="label" href="https://example.org/paper.pdf">PAPER <span aria-hidden="true">↗</span></a>') && older.includes('[ DRAFT ]'));
+  assert.ok(!/\[ (?!DRAFT)/.test(newer + older), 'no brackets inside a paper but the draft marker');
   assert.ok(drafts.includes('<ol class="paper-list">'));
 
   const pub = await read((await build(FIXTURE, false)).outDir, 'index.html');
@@ -642,47 +652,37 @@ test('the research panel lists papers newest first, owner in bold, with no count
   assert.equal((pub.match(/<li class="paper">/g) ?? []).length, 1);
 });
 
-test('no section header or contents row counts what the section holds', async () => {
+test('nothing on the page counts what a section or a place holds', async () => {
   for (const drafts of [true, false]) {
     const html = await read((await build(FIXTURE, drafts)).outDir, 'index.html');
     const heads = [...html.matchAll(/<header class="panel-head">([\s\S]*?)<\/header>/g)].map((m) => m[1]);
     assert.ok(heads.length >= 5);
     for (const head of heads) assert.doesNotMatch(head, /\[ \d+ [A-Z]+ \]/, head);
-    assert.doesNotMatch(html, /\b\d+ (papers?|entries|entry)\b/i);
-    assert.ok(!html.includes('paper-number') && !html.includes('contents-count') && !html.includes('panel-count'));
+    assert.doesNotMatch(html, /\b\d+ (papers?|entries|entry|frames?)\b/i);
+    for (const gone of ['paper-number', 'contents-count', 'panel-count', 'photo-count']) assert.ok(!html.includes(gone), gone);
   }
 });
 
-test('the intro has a table of contents with each later section by number and name', async () => {
+test('the intro holds the name, tagline, role and email, and no second list of sections', async () => {
   const html = await read((await build(FIXTURE, true)).outDir, 'index.html');
   const start = html.indexOf('id="intro"');
   const intro = html.slice(start, html.indexOf('<section class="panel', start));
-  const rows = [
-    ...intro.matchAll(
-      /<li><a href="#(\w+)">\s*<span class="contents-number">(\d+)<\/span>\s*<span class="contents-name">(\w+)<\/span>\s*<\/a><\/li>/g,
-    ),
-  ].map((m) => m.slice(1));
-  assert.deepEqual(rows, [
-    ['research', '02', 'RESEARCH'],
-    ['work', '03', 'WORK'],
-    ['journeys', '04', 'JOURNEYS'],
-    ['photos', '05', 'PHOTOS'],
-    ['about', '06', 'ABOUT'],
-  ]);
-  assert.ok(intro.includes('[ CONTENTS ]'));
-  assert.ok(!/<a href="#\w+" data-section/.test(intro), 'contents links never take the current-section mark');
+  assert.ok(intro.includes('<h1 class="intro-name" id="intro-title">Test Owner</h1>'));
+  assert.ok(intro.includes('<p class="intro-tagline">A fixture person for build tests.</p>'));
+  assert.ok(intro.includes('<dt class="label">NOW</dt>') && intro.includes('<dt class="label">MAIL</dt>'));
+  assert.ok(!intro.includes('contents') && !intro.includes('[ CONTENTS ]'), 'the masthead already lists the sections');
+  assert.ok(!/<a href="#\w+"/.test(intro), 'no section links in the intro');
 });
 
-test('about shows the role and extra rows, and a work link can carry its own label', async () => {
+test('about repeats only the email from the intro, then the extra rows; a work title is its link', async () => {
   const html = await read((await build(FIXTURE, true)).outDir, 'index.html');
   const about = html.slice(html.indexOf('id="about"'));
-  assert.ok(about.includes('<div><dt class="label">[ ROLE ]</dt><dd>Engineer</dd></div>'));
-  assert.ok(about.includes('<div><dt class="label">[ EDUCATION ]</dt><dd>Fixture University · BS · 2020–2024</dd></div>'));
-  const rows = [...about.matchAll(/<dt class="label">\[ ([A-Z]+) \]<\/dt>/g)].map((m) => m[1]);
-  assert.deepEqual(rows, ['MAIL', 'ROLE', 'AFFILIATION', 'EDUCATION', 'ORCID', 'GITHUB']);
-  assert.ok(
-    html.includes(
-      '<a class="label work-link" href="https://github.com/test-owner/unfinished" aria-label="Docs: Unfinished work">[ DOCS ↗ ]</a>',
-    ),
-  );
+  assert.ok(about.includes('<div><dt class="label">EDUCATION</dt><dd>Fixture University · BS · 2020–2024</dd></div>'));
+  const rows = [...about.matchAll(/<dt class="label">([A-Z]+)<\/dt>/g)].map((m) => m[1]);
+  assert.deepEqual(rows, ['MAIL', 'EDUCATION', 'ORCID', 'GITHUB']);
+  const work = html.slice(html.indexOf('id="work"'), html.indexOf('id="journeys"'));
+  assert.ok(work.includes('<h3 class="work-title"><a href="https://github.com/test-owner/unfinished">Unfinished work <span aria-hidden="true">↗</span></a></h3>'));
+  assert.ok(work.includes('<p class="meta"><span class="label">2026</span> <span class="label">GO · DOCKER</span></p>'), 'a year shows when given');
+  assert.ok(work.includes('<p class="meta"><span class="label">C</span> <span class="label label-draft">[ DRAFT ]</span></p>'), 'and is left out when not');
+  assert.ok(!work.includes('work-link') && !work.includes('aria-label="'), 'no second link under the title');
 });
