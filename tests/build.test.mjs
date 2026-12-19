@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { buildSite, outDirProblem } from '../src/build.mjs';
 import { loadContent, selectContent } from '../src/content.mjs';
+import { escapeHtml } from '../src/escape.mjs';
 import { renderHome } from '../src/render/home.mjs';
 import { sectionsFor } from '../src/render/sections.mjs';
 
@@ -116,14 +117,72 @@ test('real content: builds show the sections the selected content implies, numbe
   }
 });
 
-test('real content: a public build has no draft label and no sample text', async () => {
-  const { outDir } = await build(REAL, false);
+/**
+ * What only the draft items of a site carry: what a drafts selection has and a public
+ * one does not. Texts are work titles, journey titles and excerpts, place names and photo
+ * alt texts. A draft text that also occurs inside published content (a draft place "Leh"
+ * beside a published "Leh, Ladakh") cannot be told apart in the HTML, so it is left out.
+ * @param {import('../src/content.mjs').Site} site
+ */
+function draftOnly(site) {
+  const all = selectContent(site, { drafts: true });
+  const pub = selectContent(site, { drafts: false });
+  const texts = (s) => [
+    ...s.work.map((item) => item.title),
+    ...s.journeys.flatMap((journey) => [journey.title, journey.excerpt, journey.lead.alt]),
+    ...s.photoGroups.flatMap((group) => [group.place, ...group.photos.map((photo) => photo.alt)]),
+  ];
+  const images = (s) => [
+    ...s.journeys.map((journey) => journey.lead.src),
+    ...s.photoGroups.flatMap((group) => group.photos.map((photo) => photo.src)),
+  ];
+  const strings = (value) =>
+    typeof value === 'string' ? [value] : Object.values(value && typeof value === 'object' ? value : {}).flatMap(strings);
+  const published = strings(pub);
+  const pubImages = new Set(images(pub));
+  const pubSlugs = new Set(pub.journeys.map((journey) => journey.slug));
+  return {
+    texts: [...new Set(texts(all))].filter((text) => !published.some((string) => string.includes(text))),
+    slugs: all.journeys.map((journey) => journey.slug).filter((slug) => !pubSlugs.has(slug)),
+    images: [...new Set(images(all))].filter((src) => !pubImages.has(src)),
+  };
+}
+
+/** Every place a public build in `outDir` shows something that only drafts carry. */
+async function draftLeaks(site, outDir) {
+  const { texts, slugs, images } = draftOnly(site);
+  const leaks = [];
   for (const file of await htmlFiles(outDir)) {
-    const text = await read(outDir, file);
-    assert.ok(!text.includes('[ DRAFT ]'), `${file} has a draft label`);
-    assert.ok(!/sample/i.test(text), `${file} mentions a sample`);
+    const html = await read(outDir, file);
+    if (html.includes('[ DRAFT ]')) leaks.push(`${file}: a draft label`);
+    for (const text of texts) {
+      if (html.includes(text) || html.includes(escapeHtml(text))) leaks.push(`${file}: "${text}"`);
+    }
+    // A slug shows up in the HTML as a link to its page.
+    for (const slug of slugs) {
+      if (html.includes(`journeys/${slug}.html`) || html.includes(`"${slug}.html`)) leaks.push(`${file}: a link to ${slug}`);
+    }
   }
-  assert.equal(await exists(path.join(outDir, 'samples')), false);
+  for (const slug of slugs) {
+    if (await exists(path.join(outDir, 'journeys', `${slug}.html`))) leaks.push(`journeys/${slug}.html: a draft page`);
+  }
+  for (const src of images) {
+    if (await exists(path.join(outDir, src))) leaks.push(`${src}: a draft image`);
+  }
+  return leaks;
+}
+
+test('public builds hold no draft label, draft text, draft page or draft image', async () => {
+  for (const contentDir of [REAL, FIXTURE]) {
+    const site = await loadContent(contentDir);
+    const { outDir } = await build(contentDir, false);
+    assert.deepEqual(await draftLeaks(site, outDir), [], contentDir);
+  }
+  // The fixture has drafts of every kind, so the check above had something to find.
+  const fixture = draftOnly(await loadContent(FIXTURE));
+  assert.ok(fixture.texts.includes('Unfinished work') && fixture.texts.includes('Hidden place'), fixture.texts.join(' | '));
+  assert.deepEqual(fixture.slugs, ['unfinished-trip']);
+  assert.deepEqual(fixture.images.sort(), ['photos/draft-frame.svg', 'photos/hidden.svg', 'photos/lead-draft.svg']);
 });
 
 test('real content: first screen carries name, affiliation and email', async () => {
@@ -166,7 +225,7 @@ test('drafts build renders five sections in order with bracket labels', async ()
   assert.deepEqual(panelNumbers(html), ['01', '02', '03', '04', '05']);
   assert.deepEqual(mastheadTexts(html), ['[ WORK ]', '[ JOURNEYS ]', '[ PHOTOS ]', '[ ABOUT ]']);
   assert.ok(html.includes('[ DRAFT ]'));
-  assert.ok(html.includes('[ 03 FRAMES ]') && html.includes('[ 01 FRAME ]'));
+  assert.ok(html.includes('[ 04 FRAMES ]') && html.includes('[ 01 FRAME ]'));
   assert.ok(html.includes('id="place-1"') && html.includes('id="place-2"'));
   const ticks = [...html.matchAll(/<a class="ticks-major" href="#(\w+)" data-section="(\w+)">(\d+)<\/a>/g)];
   assert.deepEqual(
@@ -180,7 +239,7 @@ test('drafts build renders five sections in order with bracket labels', async ()
     ],
   );
   assert.equal((html.match(/class="ticks-minor"/g) ?? []).length, 20);
-  assert.equal((html.match(/<li class="frame">/g) ?? []).length, 2 + 4, 'two intro frames plus four in the photo groups');
+  assert.equal((html.match(/<li class="frame">/g) ?? []).length, 2 + 5, 'two intro frames plus five in the photo groups');
 });
 
 test('sectionsFor numbers only the sections that render', async () => {
@@ -247,8 +306,9 @@ test('every internal link and asset resolves', async () => {
         if (external.test(url)) continue;
         assert.ok(!url.startsWith('/'), `${file}: root-relative URL ${url}`);
         const [target, fragment] = url.split('#');
-        const targetFile =
-          target === '' ? path.join(outDir, file) : path.resolve(outDir, path.dirname(file), decodeURI(target));
+        // assetUrl encodes each path segment with encodeURIComponent, so decode the same way.
+        const decoded = target.split('/').map(decodeURIComponent).join('/');
+        const targetFile = target === '' ? path.join(outDir, file) : path.resolve(outDir, path.dirname(file), decoded);
         assert.ok(await exists(targetFile), `${file}: ${url} does not resolve`);
         if (fragment) {
           const targetHtml = await fs.readFile(targetFile, 'utf8');
@@ -328,11 +388,13 @@ test('body images are prefixed and lazy', async () => {
   assert.ok(html.includes('<figcaption>Path · 2026.03 · 28.0000° N, 85.0000° E</figcaption>'), 'rest of the body is untouched');
 });
 
-test('filenames with spaces are encoded and copied', async () => {
+test('filenames with spaces and punctuation are encoded and copied', async () => {
   const { outDir } = await build(FIXTURE, false);
   const html = await read(outDir, 'index.html');
   assert.ok(html.includes('src="photos/Trail%20Head.JPG"'));
   assert.ok(await exists(path.join(outDir, 'photos', 'Trail Head.JPG')));
+  assert.ok(html.includes('src="photos/Leh%2C%20Ladakh%20%26%20co%20%231.svg"'));
+  assert.ok(await exists(path.join(outDir, 'photos', 'Leh, Ladakh & co #1.svg')));
 });
 
 test('a public build leaves out drafts and their files', async () => {
@@ -348,7 +410,7 @@ test('a public build leaves out drafts and their files', async () => {
     assert.equal(await exists(path.join(outDir, file)), false, file);
   }
   const html = await read(outDir, 'index.html');
-  assert.ok(html.includes('[ 02 FRAMES ]'));
+  assert.ok(html.includes('[ 03 FRAMES ]'));
   assert.deepEqual(sectionIds(html), ['intro', 'work', 'journeys', 'photos', 'about']);
   assert.deepEqual(panelNumbers(html), ['01', '02', '03', '04', '05']);
   assert.deepEqual(mastheadTexts(html), ['[ WORK ]', '[ JOURNEYS ]', '[ PHOTOS ]', '[ ABOUT ]']);
@@ -364,7 +426,7 @@ test('a drafts build labels every draft item', async () => {
   assert.ok(metaBefore(html, 'journey-title', 'An unfinished trip')?.endsWith(` ${BADGE}`), 'draft journey card');
   assert.ok(!metaBefore(html, 'journey-title', 'Over the pass').includes('DRAFT'));
   assert.match(html, /<h3 class="label" id="place-2">\[ HIDDEN PLACE \]<\/h3>\s*<span class="label label-draft">\[ DRAFT \]<\/span>/, 'draft group');
-  assert.ok(html.includes('[ 03 FRAMES ]') && html.includes('[ 01 FRAME ]'));
+  assert.ok(html.includes('[ 04 FRAMES ]') && html.includes('[ 01 FRAME ]'));
   assert.ok(!html.includes('[ 01 FRAMES ]'));
   assert.ok(
     html.includes(`<figcaption class="caption">${BADGE} Valley floor · 2026.03 · 28.3000° N, 85.3000° E</figcaption>`),

@@ -71,7 +71,8 @@
       "photos": [
         { "src": "photos/a.svg", "alt": "A green field", "width": 40, "height": 30, "date": "2026-03", "coords": "28.1000° N, 85.1000° E" },
         { "src": "photos/Trail Head.JPG", "alt": "A trail head sign", "width": 40, "height": 30, "date": "2026-03", "coords": "28.2000° N, 85.2000° E" },
-        { "src": "photos/draft-frame.svg", "alt": "A frame not yet chosen", "width": 40, "height": 30, "date": "2026-03", "coords": "28.3000° N, 85.3000° E", "draft": true }
+        { "src": "photos/draft-frame.svg", "alt": "A frame not yet chosen", "width": 40, "height": 30, "date": "2026-03", "coords": "28.3000° N, 85.3000° E", "draft": true },
+        { "src": "photos/Leh, Ladakh & co #1.svg", "alt": "A file name with punctuation", "width": 40, "height": 30, "date": "2026-03", "coords": "28.4000° N, 85.4000° E" }
       ]
     },
     {
