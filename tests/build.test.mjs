@@ -10,6 +10,7 @@ import { buildSite, outDirProblem } from '../src/build.mjs';
 import { loadContent, selectContent } from '../src/content.mjs';
 import { escapeHtml } from '../src/escape.mjs';
 import { renderHome } from '../src/render/home.mjs';
+import { bodyImageSources } from '../src/render/parts.mjs';
 import { sectionsFor } from '../src/render/sections.mjs';
 
 const run = promisify(execFile);
@@ -133,7 +134,7 @@ function draftOnly(site) {
     ...s.photoGroups.flatMap((group) => [group.place, ...group.photos.map((photo) => photo.alt)]),
   ];
   const images = (s) => [
-    ...s.journeys.map((journey) => journey.lead.src),
+    ...s.journeys.flatMap((journey) => [journey.lead.src, ...bodyImageSources(journey.body)]),
     ...s.photoGroups.flatMap((group) => group.photos.map((photo) => photo.src)),
   ];
   const strings = (value) =>
