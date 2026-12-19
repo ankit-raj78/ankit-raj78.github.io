@@ -1,0 +1,13 @@
+<p>This is a placeholder, not a real trip. It shows you where a journey write-up lives and how it is put together, so you can replace it with your own words. The page you are reading is the file <code>content/journeys/sample-journey-one.html</code>. Each journey has one body file named after its slug, and the slug is the short lowercase name in <code>site.json</code>.</p>
+<p>Everything around the body is set in <code>content/site.json</code>, inside the <code>journeys</code> list. There you give the journey a title, a date written as year, month and day, a list of tags, a short excerpt, and a lead photo. The lead photo is the wide image across the top of the page. The reading time under the title is worked out from this body, so you never set it by hand.</p>
+<p>The body itself is plain HTML. Write paragraphs inside <code>&lt;p&gt;</code> tags and keep them short. To add a picture, put a figure in the text, as below. Every image needs four things: a <code>src</code> path relative to the <code>content</code> folder, an <code>alt</code> sentence that describes the photo for people who cannot see it, and the real <code>width</code> and <code>height</code> in pixels. The build stops with a clear message if any of them is missing, so you will find out before anything is published.</p>
+<figure><img src="samples/frame-04.svg" alt="Sample frame 04, a flat fog placeholder" width="1600" height="1067"><figcaption>Sample caption · 2026.03 · 00.0000° N, 00.0000° E</figcaption></figure>
+<p>Keep the caption in the same shape as the one above: a place or a note, then the month, then the coordinates. When the write-up is ready, open <code>site.json</code> and delete the line <code>"draft": true</code> from this journey. Until you do, the journey is visible only in a draft build and never on the public site.</p>
+<h2>A heading looks like this</h2>
+<p>Use <code>&lt;h2&gt;</code> to split a long write-up into parts, one per day for example, and <code>&lt;h3&gt;</code> for a smaller step inside a part. Keep headings to a few words.</p>
+<ul>
+<li>A list goes inside <code>&lt;ul&gt;</code>, or <code>&lt;ol&gt;</code> when the order matters.</li>
+<li>Each item sits in its own <code>&lt;li&gt;</code>.</li>
+<li>Lists suit kit, routes and costs.</li>
+</ul>
+<blockquote><p>A quotation goes inside <code>&lt;blockquote&gt;</code>. This placeholder stands where a line someone said on the trip would go.</p></blockquote>
