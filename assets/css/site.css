@@ -42,6 +42,7 @@ body {
 h1,
 h2,
 h3,
+h4,
 p,
 figure,
 dl,
@@ -51,7 +52,8 @@ dd {
 
 h1,
 h2,
-h3 {
+h3,
+h4 {
   font-weight: 300;
   text-wrap: balance;
 }
@@ -289,6 +291,13 @@ b {
   color: var(--grey);
 }
 
+/* A section's number and name sit a step above the titles inside it. */
+.panel-head > .panel-number,
+.panel-head > h2 {
+  font-size: 1.0625rem;
+  letter-spacing: 0.14em;
+}
+
 .intro-name {
   font-size: clamp(2.5rem, 1.5rem + 5vw, 5.5rem);
   line-height: 1;
@@ -297,9 +306,19 @@ b {
   overflow-wrap: anywhere;
 }
 
+/* What the person does, under the name: the professional line, then the personal one. */
+.intro-headline {
+  max-width: 34em;
+  margin-top: 1.75rem;
+  font-weight: 400;
+  font-size: clamp(1.125rem, 1rem + 0.6vw, 1.375rem);
+  line-height: 1.45;
+  text-wrap: pretty;
+}
+
 .intro-tagline {
   max-width: 36ch;
-  margin-top: 1.5rem;
+  margin-top: 0.75rem;
   font-weight: 400;
   color: var(--grey);
   line-height: 1.6;
@@ -329,7 +348,13 @@ b {
   color: var(--grey);
 }
 
+/* A label with several values, such as two degrees, lists them one under the other. */
+.facts dd + dd {
+  margin-top: 0.375rem;
+}
+
 .facts dd {
+  grid-column: 2;
   min-width: 0;
   font-weight: 400;
   font-size: 1rem;
@@ -357,9 +382,10 @@ b {
   border-top: 1px dashed var(--rule);
 }
 
-/* A paper's labels sit in one box in the markup; in one column the box dissolves so the
-   link can follow the authors. */
-.row-side {
+/* A paper's labels and its text each sit in one box in the markup; in one column both
+   boxes dissolve so the link can follow the authors. */
+.row-side,
+.paper-body {
   display: contents;
 }
 
@@ -367,12 +393,66 @@ b {
   order: 1;
 }
 
-.paper-authors {
+.paper-summary {
   order: 2;
 }
 
-.paper-source {
+.paper-authors {
   order: 3;
+}
+
+.paper-source {
+  order: 4;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1rem;
+}
+
+/* Research opens with what the papers are about, then the selected papers, then every
+   paper under its topic. */
+.research-intro {
+  max-width: 65ch;
+  margin-bottom: 3rem;
+  font-family: var(--sans);
+  font-weight: 400;
+  font-size: 1.0625rem;
+  line-height: 1.65;
+  text-wrap: pretty;
+}
+
+.subhead {
+  margin-bottom: 1.25rem;
+  padding-bottom: 0.625rem;
+  border-bottom: 1px solid var(--rule);
+  font-family: var(--mono);
+  font-weight: 400;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.paper-group + .paper-group {
+  margin-top: 3rem;
+}
+
+.archive-title {
+  margin-top: 4.5rem;
+  margin-bottom: 1.5rem;
+  color: var(--grey);
+}
+
+.archive-title + .paper-group {
+  margin-top: 0;
+}
+
+.paper-summary {
+  max-width: 65ch;
+  font-family: var(--sans);
+  font-weight: 400;
+  font-size: 0.9375rem;
+  line-height: 1.6;
+  text-wrap: pretty;
 }
 
 .paper:first-child,
@@ -421,16 +501,17 @@ b {
   color: var(--grey);
 }
 
-/* In one column the labels run on one line with a dot between them. */
+/* In one column the labels run on one line with a dot between them. The dot ends the
+   label before it, so a label that wraps never starts its line with one. */
 .paper .meta,
 .work-item .meta {
   gap: 0 0.625rem;
 }
 
-.paper .meta > * + *::before,
-.work-item .meta > * + *::before {
+.paper .meta > :not(:last-child)::after,
+.work-item .meta > :not(:last-child)::after {
   content: "·";
-  margin-right: 0.625rem;
+  margin-left: 0.625rem;
 }
 
 .journey-link {
@@ -475,6 +556,10 @@ b {
 
 .panel-about > .facts {
   margin-top: 2.5rem;
+}
+
+.panel-contact > .facts {
+  margin-top: 0;
 }
 
 .journey-list {
@@ -601,11 +686,28 @@ b {
   }
 
   /* The labels stack beside the row: date, topic, link. */
-  .paper > .row-side,
   .work-item > .meta {
     grid-column: 1;
     grid-row: 1 / span 2;
     padding-top: 0.1875rem;
+  }
+
+  /* A paper is two boxes side by side: the labels, and the title, summary and authors. */
+  .paper > .row-side {
+    grid-column: 1;
+    padding-top: 0.1875rem;
+  }
+
+  .paper-body {
+    display: grid;
+    align-content: start;
+    row-gap: 0.5rem;
+  }
+
+  .paper-source {
+    flex-direction: column;
+    align-items: flex-start;
+    margin-top: 0.5rem;
   }
 
   .row-side {
@@ -619,8 +721,8 @@ b {
     gap: 0;
   }
 
-  .paper .meta > * + *::before,
-  .work-item .meta > * + *::before {
+  .paper .meta > :not(:last-child)::after,
+  .work-item .meta > :not(:last-child)::after {
     content: none;
   }
 
@@ -628,8 +730,14 @@ b {
     max-width: 44rem;
   }
 
-  .about-text {
+  .about-text,
+  .research-intro {
     margin-left: calc(var(--label-col) + var(--col-gap));
+  }
+
+  .panel-head > .panel-number,
+  .panel-head > h2 {
+    font-size: 1.1875rem;
   }
 
   /* Journey cards three across, the middle one a step lower. */

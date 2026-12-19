@@ -38,7 +38,8 @@ test('readMinutes counts words outside tags at 200 per minute, minimum 1', () =>
   assert.equal(readMinutes('<img alt="many words in here">'), 1);
 });
 
-test('sectionNumber is zero-based and two-digit', () => {
-  assert.equal(sectionNumber(0), '01');
-  assert.equal(sectionNumber(9), '10');
+test('sectionNumber gives the intro 00 and is two-digit', () => {
+  assert.equal(sectionNumber(0), '00');
+  assert.equal(sectionNumber(1), '01');
+  assert.equal(sectionNumber(10), '10');
 });

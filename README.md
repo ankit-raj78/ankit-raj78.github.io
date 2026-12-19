@@ -2,6 +2,8 @@
 
 A static site with no dependencies. `content/site.json` and the files beside it are turned into plain HTML in `dist/` by `src/build.mjs`. It needs Node 22 or newer.
 
+The home page runs 00 Intro, 01 Work, 02 Research, 03 About, then Journeys and Photos when they have published content, then Contact. A section with nothing to show is left out and the numbers close up.
+
 ## Preview locally
 
 ```sh
@@ -26,12 +28,22 @@ Papers go in the `research` list in `content/site.json`, in any order; the site 
 
 - `authors` must include your name exactly as it is in `person.name`; the build stops otherwise. Your name is shown in bold.
 - `date` is the day the paper first appeared, as `YYYY-MM-DD`.
-- `topic` is any short phrase; the current papers use the topics on scam.ai/research.
+- `topic` is any short phrase; the current papers use the topics on scam.ai/research. Every topic must belong to one of the `researchGroups` (below), or the build stops.
 - An arXiv `url` shows as the link `ARXIV 2610.30758 ↗`; any other link shows as `PAPER ↗`. The title links to the paper too.
+- A paper on arXiv is labelled `ARXIV PREPRINT`. Add `"status"` only once the venue confirms it: one of `"Preprint"`, `"Under review"`, `"Accepted"` or `"Published"`. Anything else stops the build. A paper with neither an arXiv link nor a status shows no status.
+- `"featured": true` puts a paper in Selected papers at the top of Research, with its PDF and BibTeX links when it is on arXiv. A featured paper needs a one-line `"summary"`. Keep three or four featured; they still appear in the full list.
 
-## Work and About
+Two fields frame the research section:
 
-Each `work` entry has `title`, `stack` (a short label for the kind of work), `summary` and `url`; the title is the link. Add a `year` only where it says something, such as a finished project. The `facts` list adds rows under About after the email, for example `{ "label": "Education", "text": "Duke University · MS · 2024–2026" }`.
+- `researchIntro`: two or three sentences on what the papers are about, shown first.
+- `researchGroups`: the topic groups of the full list, in order, such as `{ "label": "Documents", "topics": ["Document Forgery"] }`. Each topic belongs to exactly one group. A group whose papers are all drafts is left out of the public site.
+
+## Intro, Work, About and Contact
+
+- `person.headline` is the professional line under the name; `person.tagline` the personal line after it. The intro also shows the role, the email and the `links` as one row of profiles.
+- Each `work` entry has `title`, `stack` (a short label for the kind of work), `summary` and `url`; the title is the link. Keep the summary to two or three sentences: the problem, then what you do on it. Add a `year` only where it says something, such as a finished project.
+- `about` is a few short paragraphs. The `facts` list adds rows under them, for example `{ "label": "Education", "text": "Duke University · MS · 2024–2026" }`.
+- Contact, at the end, lists the email and every entry in `links`.
 
 ## Add photos
 

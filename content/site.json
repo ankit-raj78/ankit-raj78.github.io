@@ -1,7 +1,8 @@
 {
   "person": {
     "name": "Ankit Raj",
-    "tagline": "Engineer by trade, adventurer and traveler by nature.",
+    "headline": "I lead engineering on systems that detect deepfakes, forged documents and scams, and co-author the research behind them.",
+    "tagline": "I like to go out in the wild, where the sky is my blanket.",
     "role": "Head of Engineering",
     "affiliation": {
       "name": "Scam AI",
@@ -27,13 +28,42 @@
     }
   ],
   "about": [
-    "Engineer by trade, adventurer and traveler by nature. I love art and photography.",
-    "I am Head of Engineering at Scam AI, where we build detection for deepfakes, forged documents and AI-generated media, and publish what we learn."
+    "I am Head of Engineering at Scam AI, where we build detection for deepfakes, forged documents and AI-generated media, and publish what we learn.",
+    "Outside work I travel, and I love art and photography."
   ],
   "facts": [
     {
       "label": "Education",
       "text": "Duke University · MS, Electrical and Computer Engineering · 2024–2026"
+    },
+    {
+      "label": "Education",
+      "text": "Pune Institute of Computer Technology (PICT) · BE, Computer Engineering · 2018–2022"
+    }
+  ],
+  "researchIntro": "The papers I have co-authored ask how well people, detectors and language models catch AI-made deception: edited bank statements, receipts and PDFs, AI-generated images, and scam phone calls. Most build a dataset or benchmark with known answers and measure against it; several study human reviewers, and some test small language models that could screen calls on the phone itself.",
+  "researchGroups": [
+    {
+      "label": "Documents",
+      "topics": [
+        "Document Forgery"
+      ]
+    },
+    {
+      "label": "Scam calls and scam prevention",
+      "topics": [
+        "Voice & Phone Scams",
+        "Scam Prevention"
+      ]
+    },
+    {
+      "label": "Other studies",
+      "topics": [
+        "AI-Generated Detection",
+        "Interview Tech",
+        "LLM Studies",
+        "Age Estimation"
+      ]
     }
   ],
   "research": [
@@ -47,7 +77,9 @@
       ],
       "date": "2026-10-22",
       "topic": "Document Forgery",
-      "url": "https://arxiv.org/abs/2610.30758"
+      "url": "https://arxiv.org/abs/2610.30758",
+      "featured": true,
+      "summary": "Asks whether experienced underwriters and loan processors notice AI-edited loan documents in a first-pass review; few of their judgements raised a concern the edits support."
     },
     {
       "title": "Quality-Controlled Reply and Summary Data for Post-Training Small Language Models in AI Call-Screening Agents",
@@ -149,7 +181,9 @@
       ],
       "date": "2026-09-12",
       "topic": "Document Forgery",
-      "url": "https://arxiv.org/abs/2609.13617"
+      "url": "https://arxiv.org/abs/2609.13617",
+      "featured": true,
+      "summary": "Tests the improvements advertised for ChatGPT Images 2.5 on four forgery tasks whose answers were fixed in advance; only receipt editing shows a limited gain."
     },
     {
       "title": "Anatomy of a Scam Call: What 10,000 real scam and spam calls reveal about how phone scammers operate",
@@ -167,7 +201,9 @@
       ],
       "date": "2026-08-25",
       "topic": "Voice & Phone Scams",
-      "url": "https://arxiv.org/abs/2608.24127"
+      "url": "https://arxiv.org/abs/2608.24127",
+      "featured": true,
+      "summary": "Analyses 10,211 scam and spam calls answered by an AI voice-agent honeypot over 54 days: when scammers call, which scripts they reuse and what they ask for."
     },
     {
       "title": "CallScreenBench: Benchmarking Small Language Models as Phone Secretaries",
@@ -184,7 +220,9 @@
       ],
       "date": "2026-08-02",
       "topic": "Voice & Phone Scams",
-      "url": "https://arxiv.org/abs/2608.01033"
+      "url": "https://arxiv.org/abs/2608.01033",
+      "featured": true,
+      "summary": "A benchmark for small language models that answer unknown calls on their owner’s behalf, scored on whether the owner would endorse how each call was handled."
     },
     {
       "title": "When the Forger Is the Judge: GPT-Image-2 Cannot Recognize Its Own Faked Documents",
@@ -270,33 +308,33 @@
   ],
   "work": [
     {
-      "title": "Platform",
-      "stack": "Infrastructure",
-      "summary": "Deploying and running the detection API.",
-      "url": "https://scam.ai/platform"
-    },
-    {
       "title": "Document forgery detection",
       "stack": "Document forensics",
-      "summary": "Detecting edited PDFs, such as bank statements.",
+      "summary": "Lenders and insurers need to know whether a bank statement, pay stub or claim form was edited or made with AI before money moves. Spearheaded the move of Scam AI’s PDF forgery detector onto permissively licensed libraries, alongside the team’s research on document forgery.",
       "url": "https://scam.ai/platform/loan-insurance-forgery"
     },
     {
-      "title": "Guardian",
+      "title": "Platform",
+      "stack": "Infrastructure",
+      "summary": "Scam AI checks images, video, voice and documents for manipulation through one API, run in Scam AI’s cloud or inside a customer’s own infrastructure. Led how the platform is deployed, released and kept running, including the team’s on-call practice and dedicated environments for individual customers.",
+      "url": "https://scam.ai/platform"
+    },
+    {
+      "title": "Meerkat",
       "stack": "Backend",
-      "summary": "The backend for Guardian, a scam-checking app.",
-      "url": "https://scam.ai/guardian"
+      "summary": "Meerkat, formerly Guardian, is Scam AI’s app for people: it checks a message, link or number for scams, answers missed calls and helps warn family. Spearheaded the design of its server and databases, including the Scam Database it draws on.",
+      "url": "https://scam.ai/meerkat"
     },
     {
       "title": "Face-swap detection",
       "stack": "Identity checks",
-      "summary": "Testing and tuning face-swap detection for identity verification.",
-      "url": "https://scam.ai/solutions/kyc-idv"
+      "summary": "Identity checks can be fooled by swapping another face into a selfie or video. Led the evaluation and tuning of Scam AI’s face-swap detector with identity-verification partners, from reviewing the genuine users it wrongly rejected to agreeing the score threshold.",
+      "url": "https://scam.ai/platform/deepfake-detection"
     },
     {
       "title": "Halo",
       "stack": "On-device detection",
-      "summary": "Deepfake detection for live video calls, on the device.",
+      "summary": "Halo runs on Windows laptops alongside a video call: it transcribes the meeting and flags deepfaked faces in real time, without sending anything off the machine. Set up its Windows build and release pipeline, through to the in-app update check.",
       "url": "https://scam.ai/halo"
     }
   ],

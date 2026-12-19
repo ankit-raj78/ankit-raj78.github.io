@@ -1,6 +1,7 @@
 {
   "person": {
     "name": "Test Owner",
+    "headline": "A fixture headline about <detection> & research.",
     "tagline": "A fixture person for build tests.",
     "role": "Engineer",
     "affiliation": {
@@ -29,6 +30,26 @@
     {
       "label": "Education",
       "text": "Fixture University · BS · 2020–2024"
+    },
+    {
+      "label": "Education",
+      "text": "Second School · BE · 2016–2020"
+    }
+  ],
+  "researchIntro": "Fixture research statement with <angle> brackets.",
+  "researchGroups": [
+    {
+      "label": "Documents",
+      "topics": [
+        "Document Forgery"
+      ]
+    },
+    {
+      "label": "Other studies",
+      "topics": [
+        "LLM Studies",
+        "Age Estimation"
+      ]
     }
   ],
   "research": [
@@ -40,7 +61,8 @@
       "date": "2025-12-01",
       "topic": "LLM Studies",
       "url": "https://example.org/paper.pdf",
-      "draft": true
+      "draft": true,
+      "status": "Under review"
     },
     {
       "title": "Fixture Paper on <Forgery> & \"Quotes\"",
@@ -51,7 +73,9 @@
       ],
       "date": "2026-05-01",
       "topic": "Document Forgery",
-      "url": "https://arxiv.org/abs/2605.00001"
+      "url": "https://arxiv.org/abs/2605.00001",
+      "featured": true,
+      "summary": "A one-line summary with <b>markup</b> & more."
     }
   ],
   "work": [

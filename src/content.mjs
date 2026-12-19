@@ -15,12 +15,18 @@ import path from 'node:path';
 
 /**
  * @typedef {object} Site
- * @property {{ name: string, tagline: string, role: string, affiliation: { name: string, url: string }, email: string }} person
+ * @property {{ name: string, headline?: string, tagline: string, role: string, affiliation: { name: string, url: string }, email: string }} person
+ *   `headline` is the professional line under the name; `tagline` the personal one after it.
  * @property {{ label: string, url: string, text: string }[]} links
  * @property {string[]} about
  * @property {{ label: string, text: string }[]} [facts] Extra rows for About, such as education.
- * @property {{ title: string, authors: string[], date: string, topic: string, url: string, draft?: boolean }[]} research
- *   Papers the owner is an author of, newest first once loaded.
+ * @property {string} [researchIntro] Two or three sentences that open the research section.
+ * @property {{ label: string, topics: string[] }[]} [researchGroups] How the full list of papers is
+ *   grouped, in order; every paper's topic must belong to exactly one group.
+ * @property {{ title: string, authors: string[], date: string, topic: string, url: string, status?: string, featured?: boolean, summary?: string, draft?: boolean }[]} research
+ *   Papers the owner is an author of, newest first once loaded. `status` is one of
+ *   PAPER_STATUSES and is set only when checked against the venue; an arXiv link without
+ *   one shows as an arXiv preprint. A `featured` paper needs a one-line `summary`.
  * @property {{ title: string, year?: number, stack: string, summary: string, url: string, draft?: boolean }[]} work
  * @property {{ slug: string, title: string, date: string, tags: string[], excerpt: string, lead: Photo, body: string, draft?: boolean }[]} journeys
  * @property {{ place: string, photos: Photo[], draft?: boolean }[]} photoGroups
@@ -38,6 +44,9 @@ export class ContentError extends Error {
     this.path = fieldPath;
   }
 }
+
+/** The publication states a paper may claim; anything else is refused. */
+export const PAPER_STATUSES = ['Preprint', 'Under review', 'Accepted', 'Published'];
 
 const SLUG = /^[a-z0-9-]+$/;
 const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
@@ -96,6 +105,7 @@ function requireHttps(value, fieldPath) {
 
 function validatePerson(person) {
   requireText(person?.name, 'person.name');
+  if (person.headline !== undefined) requireText(person.headline, 'person.headline');
   requireText(person.tagline, 'person.tagline');
   requireText(person.role, 'person.role');
   requireText(person.email, 'person.email');
@@ -138,7 +148,42 @@ function validateResearch(research, ownerName) {
     if (!isRealDay(paper.date)) throw new ContentError(`${at}.date`, 'must be a real date matching YYYY-MM-DD');
     requireText(paper.topic, `${at}.topic`);
     requireHttps(paper.url, `${at}.url`);
+    if (paper.status !== undefined && !PAPER_STATUSES.includes(paper.status)) {
+      throw new ContentError(`${at}.status`, `must be one of ${PAPER_STATUSES.join(', ')}, and only what the venue confirms`);
+    }
+    if (paper.featured !== undefined && typeof paper.featured !== 'boolean') {
+      throw new ContentError(`${at}.featured`, 'must be true or false');
+    }
+    if (paper.summary !== undefined || paper.featured === true) requireText(paper.summary, `${at}.summary`);
     validateDraft(paper, at);
+  });
+}
+
+/**
+ * The opening of the research section and the groups of the full list. Both may be
+ * left out. With groups, every paper's topic must be in exactly one of them, so no
+ * paper silently drops out of the list.
+ */
+function validateResearchFrame(site) {
+  if (site.researchIntro !== undefined) requireText(site.researchIntro, 'researchIntro');
+  const groups = site.researchGroups;
+  if (groups === undefined) return;
+  requireArray(groups, 'researchGroups');
+  const owner = new Map();
+  groups.forEach((group, i) => {
+    requireText(group?.label, `researchGroups[${i}].label`);
+    if (!Array.isArray(group.topics) || group.topics.length === 0 || !group.topics.every(isNonEmptyString)) {
+      throw new ContentError(`researchGroups[${i}].topics`, 'must be a non-empty array of topics');
+    }
+    for (const topic of group.topics) {
+      if (owner.has(topic)) throw new ContentError(`researchGroups[${i}].topics`, `"${topic}" is already in ${owner.get(topic)}`);
+      owner.set(topic, `researchGroups[${i}]`);
+    }
+  });
+  site.research.forEach((paper, i) => {
+    if (!owner.has(paper.topic)) {
+      throw new ContentError(`research[${i}].topic`, `"${paper.topic}" is in no researchGroups entry`);
+    }
   });
 }
 
@@ -298,6 +343,7 @@ export async function loadContent(contentDir) {
   validateFacts(site.facts);
   site.research ??= [];
   validateResearch(site.research, site.person.name);
+  validateResearchFrame(site);
   validateWork(site.work);
   await validateJourneys(site.journeys, contentDir);
   await validatePhotoGroups(site.photoGroups, contentDir);

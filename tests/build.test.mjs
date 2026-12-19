@@ -69,11 +69,12 @@ const imgTags = (html) => html.match(/<img\b[^>]*>/g) ?? [];
 const BADGE = '<span class="label label-draft">[ DRAFT ]</span>';
 /** The `.meta` line that comes right before a heading with the given class and text. */
 const metaBefore = (html, headingClass, title) => {
-  // A paper's labels end with its link before the title; paper and work titles are links,
-  // and a work title carries the outward arrow.
+  // A paper's labels end with its links, then its title opens the paper's text box; paper
+  // and work titles are links, and a work title carries the outward arrow.
   const pattern = new RegExp(
-    `<p class="meta">((?:(?!</p>)[\\s\\S])*)</p>\\s*(?:<p class="paper-source">(?:(?!</p>)[\\s\\S])*</p>\\s*</div>\\s*)?` +
-      `<h3 class="${headingClass}">(?:<a href="[^"]*">)?${title}(?: <span aria-hidden="true">↗</span>)?(?:</a>)?</h3>`,
+    `<p class="meta">((?:(?!</p>)[\\s\\S])*)</p>\\s*` +
+      `(?:<p class="paper-source">(?:(?!</p>)[\\s\\S])*</p>\\s*</div>\\s*<div class="paper-body">\\s*)?` +
+      `<h([34]) class="${headingClass}">(?:<a href="[^"]*">)?${title}(?: <span aria-hidden="true">↗</span>)?(?:</a>)?</h\\2>`,
   );
   return html.match(pattern)?.[1];
 };
@@ -93,7 +94,7 @@ function draftsOnlyContent() {
 }
 
 const bracketed = (sections) => sections.filter((s) => s.label).map((s) => `[ ${s.label} ]`);
-const numbered = (sections) => sections.map((_, index) => String(index + 1).padStart(2, '0'));
+const numbered = (sections) => sections.map((_, index) => String(index).padStart(2, '0'));
 
 // Tests that read the real content/ folder assert only what stays true as the owner publishes
 // journeys and photos, deletes the draft samples, or adds and removes work items. The exact
@@ -111,7 +112,9 @@ test('real content: builds show the sections the selected content implies, numbe
     assert.deepEqual(panelNumbers(html), numbered(sections));
     assert.deepEqual(mastheadTexts(html), bracketed(sections));
     // Independent of sectionsFor: what must be there, and what is there only when there is content.
-    assert.deepEqual([ids[0], ids.at(-1)], ['intro', 'about']);
+    assert.deepEqual([ids[0], ids.at(-1)], ['intro', 'contact']);
+    assert.ok(ids.indexOf('about') > ids.indexOf('research') && ids.indexOf('about') > ids.indexOf('work'));
+    if (ids.includes('work') && ids.includes('research')) assert.ok(ids.indexOf('work') < ids.indexOf('research'), 'work before research');
     assert.equal(ids.includes('research'), selected.research.length > 0);
     assert.equal(ids.includes('work'), selected.work.length > 0);
     assert.equal(ids.includes('journeys'), selected.journeys.length > 0);
@@ -207,16 +210,16 @@ test('real content: first screen carries name, affiliation and email', async () 
   }
 });
 
-test('a public build with only draft papers, journeys and photos renders intro, work, about as 01-03', async () => {
+test('a public build with only draft papers, journeys and photos renders intro, work, about, contact as 00-03', async () => {
   const { outDir, pages } = await build(await draftsOnlyContent(), false);
   assert.deepEqual(pages, ['index.html']);
   const html = await read(outDir, 'index.html');
-  assert.deepEqual(sectionIds(html), ['intro', 'work', 'about']);
-  assert.deepEqual(panelNumbers(html), ['01', '02', '03']);
-  assert.deepEqual(mastheadTexts(html), ['[ WORK ]', '[ ABOUT ]']);
+  assert.deepEqual(sectionIds(html), ['intro', 'work', 'about', 'contact']);
+  assert.deepEqual(panelNumbers(html), ['00', '01', '02', '03']);
+  assert.deepEqual(mastheadTexts(html), ['[ WORK ]', '[ ABOUT ]', '[ CONTACT ]']);
   assert.deepEqual(
     [...html.matchAll(/<a class="ticks-major"[^>]* aria-label="([^"]*)">/g)].map((m) => m[1]),
-    ['01 Intro', '02 Work', '03 About'],
+    ['00 Intro', '01 Work', '02 About', '03 Contact'],
   );
   assert.ok(!html.includes('[ DRAFT ]'));
   assert.ok(!html.includes('intro-sheet'), 'no contact sheet without photos');
@@ -225,7 +228,7 @@ test('a public build with only draft papers, journeys and photos renders intro, 
   assert.ok(await exists(path.join(outDir, 'assets/css/site.css')));
 });
 
-test('drafts build renders six sections in order with bracket labels', async () => {
+test('drafts build renders seven sections in order with bracket labels', async () => {
   const { outDir, pages } = await build(FIXTURE, true);
   assert.deepEqual(pages, [
     'index.html',
@@ -234,9 +237,9 @@ test('drafts build renders six sections in order with bracket labels', async () 
     'journeys/older-trip.html',
   ]);
   const html = await read(outDir, 'index.html');
-  assert.deepEqual(sectionIds(html), ['intro', 'research', 'work', 'journeys', 'photos', 'about']);
-  assert.deepEqual(panelNumbers(html), ['01', '02', '03', '04', '05', '06']);
-  assert.deepEqual(mastheadTexts(html), ['[ RESEARCH ]', '[ WORK ]', '[ JOURNEYS ]', '[ PHOTOS ]', '[ ABOUT ]']);
+  assert.deepEqual(sectionIds(html), ['intro', 'work', 'research', 'about', 'journeys', 'photos', 'contact']);
+  assert.deepEqual(panelNumbers(html), ['00', '01', '02', '03', '04', '05', '06']);
+  assert.deepEqual(mastheadTexts(html), ['[ WORK ]', '[ RESEARCH ]', '[ ABOUT ]', '[ JOURNEYS ]', '[ PHOTOS ]', '[ CONTACT ]']);
   assert.ok(html.includes('[ DRAFT ]'));
   assert.ok(html.includes('id="place-1"') && html.includes('id="place-2"'));
   const ticks = [
@@ -245,42 +248,45 @@ test('drafts build renders six sections in order with bracket labels', async () 
   assert.deepEqual(
     ticks.map((m) => [m[1], m[2], m[3], m[4]]),
     [
-      ['intro', 'intro', '01 Intro', '01'],
+      ['intro', 'intro', '00 Intro', '00'],
+      ['work', 'work', '01 Work', '01'],
       ['research', 'research', '02 Research', '02'],
-      ['work', 'work', '03 Work', '03'],
+      ['about', 'about', '03 About', '03'],
       ['journeys', 'journeys', '04 Journeys', '04'],
       ['photos', 'photos', '05 Photos', '05'],
-      ['about', 'about', '06 About', '06'],
+      ['contact', 'contact', '06 Contact', '06'],
     ],
   );
   assert.ok(html.includes('<main id="track" class="track">'), 'the page itself scrolls, so the track is plain');
   assert.ok(!html.includes('scroll-hint') && !html.includes('tabindex'), 'nothing hints at or takes over scrolling');
-  assert.equal((html.match(/class="ticks-minor"/g) ?? []).length, 24);
+  assert.equal((html.match(/class="ticks-minor"/g) ?? []).length, 28);
   assert.equal((html.match(/<li class="frame">/g) ?? []).length, 2 + 5, 'two intro frames plus five in the photo groups');
 });
 
 test('sectionsFor numbers only the sections that render', async () => {
   const site = await loadContent(FIXTURE);
   const all = [
-    { id: 'intro', label: null, number: '01' },
+    { id: 'intro', label: null, number: '00' },
+    { id: 'work', label: 'WORK', number: '01' },
     { id: 'research', label: 'RESEARCH', number: '02' },
-    { id: 'work', label: 'WORK', number: '03' },
+    { id: 'about', label: 'ABOUT', number: '03' },
     { id: 'journeys', label: 'JOURNEYS', number: '04' },
     { id: 'photos', label: 'PHOTOS', number: '05' },
-    { id: 'about', label: 'ABOUT', number: '06' },
+    { id: 'contact', label: 'CONTACT', number: '06' },
   ];
   assert.deepEqual(sectionsFor(selectContent(site, { drafts: false })), all);
   assert.deepEqual(sectionsFor(selectContent(site, { drafts: true })), all);
 
   const draftsOnly = await loadContent(await draftsOnlyContent());
   assert.deepEqual(sectionsFor(selectContent(draftsOnly, { drafts: false })), [
-    { id: 'intro', label: null, number: '01' },
-    { id: 'work', label: 'WORK', number: '02' },
-    { id: 'about', label: 'ABOUT', number: '03' },
+    { id: 'intro', label: null, number: '00' },
+    { id: 'work', label: 'WORK', number: '01' },
+    { id: 'about', label: 'ABOUT', number: '02' },
+    { id: 'contact', label: 'CONTACT', number: '03' },
   ]);
   assert.deepEqual(
     sectionsFor(selectContent(draftsOnly, { drafts: true })).map((s) => s.id),
-    ['intro', 'research', 'work', 'journeys', 'photos', 'about'],
+    ['intro', 'work', 'research', 'about', 'journeys', 'photos', 'contact'],
   );
 });
 
@@ -358,7 +364,7 @@ test('journey page shows tags, title, date and read time', async () => {
   assert.ok(html.includes('<a class="skip-link" href="#main">'));
   assert.ok(html.includes('<main class="article" id="main">'));
   assert.ok(html.includes('<a class="masthead-name" href="../index.html#intro">Test Owner</a>'));
-  assert.deepEqual(mastheadTexts(html), ['[ RESEARCH ]', '[ WORK ]', '[ JOURNEYS ]', '[ PHOTOS ]', '[ ABOUT ]']);
+  assert.deepEqual(mastheadTexts(html), ['[ WORK ]', '[ RESEARCH ]', '[ ABOUT ]', '[ JOURNEYS ]', '[ PHOTOS ]', '[ CONTACT ]']);
   assert.ok(html.includes('<a href="../index.html#journeys" data-section="journeys" aria-current="true">[ JOURNEYS ]</a>'));
   assert.equal((html.match(/aria-current/g) ?? []).length, 1);
   assert.ok(
@@ -432,9 +438,10 @@ test('a public build leaves out drafts and their files', async () => {
     assert.equal(await exists(path.join(outDir, file)), false, file);
   }
   const html = await read(outDir, 'index.html');
-  assert.deepEqual(sectionIds(html), ['intro', 'research', 'work', 'journeys', 'photos', 'about']);
-  assert.deepEqual(panelNumbers(html), ['01', '02', '03', '04', '05', '06']);
-  assert.deepEqual(mastheadTexts(html), ['[ RESEARCH ]', '[ WORK ]', '[ JOURNEYS ]', '[ PHOTOS ]', '[ ABOUT ]']);
+  assert.deepEqual(sectionIds(html), ['intro', 'work', 'research', 'about', 'journeys', 'photos', 'contact']);
+  assert.deepEqual(panelNumbers(html), ['00', '01', '02', '03', '04', '05', '06']);
+  assert.deepEqual(mastheadTexts(html), ['[ WORK ]', '[ RESEARCH ]', '[ ABOUT ]', '[ JOURNEYS ]', '[ PHOTOS ]', '[ CONTACT ]']);
+  assert.ok(!html.includes('Other studies'), 'a topic group whose papers are all drafts is left out');
 });
 
 test('a drafts build labels every draft item', async () => {
@@ -620,36 +627,82 @@ test('the command line prints a summary line and exits 1 on a content error', as
   assert.deepEqual(await fs.readdir(occupied), ['keep.txt']);
 });
 
-test('the research panel lists papers newest first, owner in bold, with no counts or numbers', async () => {
+test('research opens with its statement, then selected papers, then every paper by topic', async () => {
   const drafts = await read((await build(FIXTURE, true)).outDir, 'index.html');
-  const papers = [...drafts.matchAll(/<li class="paper">([\s\S]*?)<\/li>/g)].map((m) => m[1]);
-  assert.equal(papers.length, 2);
-  const [newer, older] = papers;
-  assert.ok(newer.trimStart().startsWith('<div class="row-side">\n<p class="meta">'), 'a paper starts with its date, not a number');
-  assert.ok(
-    newer.includes(
-      '<p class="meta"><time class="label" datetime="2026-05-01">01 MAY 2026</time> <span class="label">DOCUMENT FORGERY</span></p>',
-    ),
-    'date and topic are plain labels, without brackets',
+  const research = drafts.slice(drafts.indexOf('id="research"'), drafts.indexOf('id="about"'));
+  assert.ok(research.includes('<p class="research-intro">Fixture research statement with &lt;angle&gt; brackets.</p>'));
+  const subheads = [...research.matchAll(/<h3 class="subhead" id="([\w-]+)">([^<]*)<\/h3>/g)].map((m) => [m[1], m[2]]);
+  assert.deepEqual(subheads, [
+    ['research-selected', 'Selected papers'],
+    ['research-group-1', 'Documents'],
+    ['research-group-2', 'Other studies'],
+  ]);
+  assert.ok(research.indexOf('research-intro') < research.indexOf('research-selected'));
+  assert.ok(research.indexOf('<p class="archive-title label">All papers, by topic</p>') > research.indexOf('research-selected'));
+
+  const groups = Object.fromEntries(
+    [...research.matchAll(/<section class="paper-group[^"]*" aria-labelledby="([\w-]+)">([\s\S]*?)<\/section>/g)].map((m) => [m[1], m[2]]),
   );
+  const selected = groups['research-selected'];
+  assert.equal((selected.match(/<li class="paper">/g) ?? []).length, 1, 'only the featured paper');
+  assert.ok(selected.includes('<p class="paper-summary">A one-line summary with &lt;b&gt;markup&lt;/b&gt; &amp; more.</p>'));
   assert.ok(
-    newer.includes(
-      '<h3 class="paper-title"><a href="https://arxiv.org/abs/2605.00001">Fixture Paper on &lt;Forgery&gt; &amp; &quot;Quotes&quot;</a></h3>',
+    selected.includes(
+      '<p class="meta"><time class="label" datetime="2026-05-01">01 MAY 2026</time> <span class="label">ARXIV PREPRINT</span> <span class="label">DOCUMENT FORGERY</span></p>',
+    ),
+    'a selected paper shows its date, status and topic',
+  );
+  assert.ok(selected.includes('<a class="label" href="https://arxiv.org/abs/2605.00001">ARXIV 2605.00001 <span aria-hidden="true">↗</span></a>'));
+  assert.ok(
+    selected.includes(
+      '<a class="label" href="https://arxiv.org/pdf/2605.00001" aria-label="PDF: Fixture Paper on &lt;Forgery&gt; &amp; &quot;Quotes&quot;">PDF <span aria-hidden="true">↗</span></a>',
+    ),
+  );
+  assert.ok(selected.includes('<a class="label" href="https://arxiv.org/bibtex/2605.00001" aria-label="BibTeX: Fixture Paper on &lt;Forgery&gt; &amp; &quot;Quotes&quot;">BIBTEX <span aria-hidden="true">↗</span></a>'));
+  assert.ok(
+    selected.includes(
+      '<h4 class="paper-title"><a href="https://arxiv.org/abs/2605.00001">Fixture Paper on &lt;Forgery&gt; &amp; &quot;Quotes&quot;</a></h4>',
     ),
     'title links to the paper, escaped',
   );
-  assert.ok(newer.includes('<p class="paper-authors">Co Author, <strong>Test Owner</strong>, Third Author</p>'));
+  assert.ok(selected.includes('<p class="paper-authors">Co Author, <strong>Test Owner</strong>, Third Author</p>'));
+
+  // The full list repeats the featured paper, without its summary or extra links, and
+  // shows the topic only in a group of several topics.
+  const documents = groups['research-group-1'];
+  assert.ok(documents.includes('<p class="meta"><time class="label" datetime="2026-05-01">01 MAY 2026</time> <span class="label">ARXIV PREPRINT</span></p>'));
+  assert.ok(!documents.includes('paper-summary') && !documents.includes('arxiv.org/pdf') && !documents.includes('bibtex'));
+  const other = groups['research-group-2'];
   assert.ok(
-    newer.includes('<p class="paper-source"><a class="label" href="https://arxiv.org/abs/2605.00001">ARXIV 2605.00001 <span aria-hidden="true">↗</span></a></p>'),
-    'the arXiv id is a link you can see',
+    other.includes(
+      '<p class="meta"><time class="label" datetime="2025-12-01">01 DEC 2025</time> <span class="label">UNDER REVIEW</span> <span class="label">LLM STUDIES</span> <span class="label label-draft">[ DRAFT ]</span></p>',
+    ),
+    'an explicit status shows as written; a non-arXiv link is never called a preprint',
   );
-  assert.ok(older.includes('<a class="label" href="https://example.org/paper.pdf">PAPER <span aria-hidden="true">↗</span></a>') && older.includes('[ DRAFT ]'));
-  assert.ok(!/\[ (?!DRAFT)/.test(newer + older), 'no brackets inside a paper but the draft marker');
-  assert.ok(drafts.includes('<ol class="paper-list">'));
+  assert.ok(other.includes('<a class="label" href="https://example.org/paper.pdf">PAPER <span aria-hidden="true">↗</span></a>'));
+  assert.ok(!/\[ (?!DRAFT)/.test(Object.values(groups).join('')), 'no brackets inside the paper lists but the draft marker');
 
   const pub = await read((await build(FIXTURE, false)).outDir, 'index.html');
-  assert.ok(!pub.includes('Unfinished Paper'));
-  assert.equal((pub.match(/<li class="paper">/g) ?? []).length, 1);
+  assert.ok(!pub.includes('Unfinished Paper') && !pub.includes('UNDER REVIEW'));
+  assert.equal((pub.match(/<li class="paper">/g) ?? []).length, 2, 'the featured paper, once selected and once in its group');
+});
+
+test('real content: every paper is in the full list once, and none claims more than arXiv shows', async () => {
+  for (const drafts of [false, true]) {
+    const site = selectContent(await loadContent(REAL), { drafts });
+    const html = await read((await build(REAL, drafts)).outDir, 'index.html');
+    const research = html.slice(html.indexOf('id="research"'), html.indexOf('id="about"'));
+    const archive = research.slice(research.indexOf('research-group-1'));
+    for (const paper of site.research) {
+      const link = `<h4 class="paper-title"><a href="${paper.url}">`;
+      assert.equal(archive.split(link).length - 1, 1, paper.url);
+      if (!paper.status) assert.ok(paper.url.startsWith('https://arxiv.org/abs/'), `${paper.url} has no status and is not on arXiv`);
+    }
+    for (const claim of ['ACCEPTED', 'PUBLISHED', 'UNDER REVIEW']) {
+      assert.equal(research.includes(`<span class="label">${claim}</span>`), site.research.some((p) => p.status?.toUpperCase() === claim), claim);
+    }
+    for (const paper of site.research.filter((p) => p.featured)) assert.ok(research.includes(paper.summary.replace(/’/g, '’')), paper.url);
+  }
 });
 
 test('nothing on the page counts what a section or a place holds', async () => {
@@ -674,13 +727,25 @@ test('the intro holds the name, tagline, role and email, and no second list of s
   assert.ok(!/<a href="#\w+"/.test(intro), 'no section links in the intro');
 });
 
-test('about repeats only the email from the intro, then the extra rows; a work title is its link', async () => {
+test('the intro lists the profiles, About holds the extra rows, and Contact every way to reach the owner', async () => {
   const html = await read((await build(FIXTURE, true)).outDir, 'index.html');
-  const about = html.slice(html.indexOf('id="about"'));
-  assert.ok(about.includes('<div><dt class="label">EDUCATION</dt><dd>Fixture University · BS · 2020–2024</dd></div>'));
-  const rows = [...about.matchAll(/<dt class="label">([A-Z]+)<\/dt>/g)].map((m) => m[1]);
-  assert.deepEqual(rows, ['MAIL', 'EDUCATION', 'ORCID', 'GITHUB']);
-  const work = html.slice(html.indexOf('id="work"'), html.indexOf('id="journeys"'));
+  const part = (id, next) => html.slice(html.indexOf(`id="${id}"`), next ? html.indexOf(`id="${next}"`) : undefined);
+  const rows = (text) => [...text.matchAll(/<dt class="label">([A-Z]+)<\/dt>/g)].map((m) => m[1]);
+  const intro = part('intro', 'work');
+  assert.ok(intro.includes('<p class="intro-headline">A fixture headline about &lt;detection&gt; &amp; research.</p>'));
+  assert.ok(intro.indexOf('intro-headline') < intro.indexOf('intro-tagline'), 'the professional line comes before the personal one');
+  assert.deepEqual(rows(intro), ['NOW', 'MAIL', 'PROFILES']);
+  assert.ok(intro.includes('<dd><a href="https://orcid.org/0000-0000-0000-0000">ORCID</a> · <a href="https://github.com/test-owner">GitHub</a></dd>'));
+  const about = part('about', 'journeys');
+  assert.deepEqual(rows(about), ['EDUCATION'], 'facts that share a label share one row');
+  assert.ok(
+    about.includes('<div><dt class="label">EDUCATION</dt><dd>Fixture University · BS · 2020–2024</dd><dd>Second School · BE · 2016–2020</dd></div>'),
+  );
+  assert.ok(!about.includes('mailto:'), 'the address is in the intro and Contact, not About');
+  const contact = part('contact');
+  assert.deepEqual(rows(contact), ['MAIL', 'ORCID', 'GITHUB']);
+  assert.ok(contact.includes(`<p class="colophon">© ${new Date().getFullYear()} Test Owner</p>`));
+  const work = part('work', 'research');
   assert.ok(work.includes('<h3 class="work-title"><a href="https://github.com/test-owner/unfinished">Unfinished work <span aria-hidden="true">↗</span></a></h3>'));
   assert.ok(work.includes('<p class="meta"><span class="label">2026</span> <span class="label">GO · DOCKER</span></p>'), 'a year shows when given');
   assert.ok(work.includes('<p class="meta"><span class="label">C</span> <span class="label label-draft">[ DRAFT ]</span></p>'), 'and is left out when not');

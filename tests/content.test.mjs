@@ -365,7 +365,7 @@ test('body image src must be a plain relative path', async () => {
   }
 });
 
-test('papers and extra About rows name their paths', async () => {
+test('papers, research groups and extra About rows name their paths', async () => {
   const cases = [
     [(s) => { s.research = {}; }, 'research'],
     [(s) => { s.research[0].title = ''; }, 'research[0].title'],
@@ -381,6 +381,18 @@ test('papers and extra About rows name their paths', async () => {
     [(s) => { s.facts = {}; }, 'facts'],
     [(s) => { s.facts[0].label = ''; }, 'facts[0].label'],
     [(s) => { delete s.facts[0].text; }, 'facts[0].text'],
+    [(s) => { s.person.headline = ' '; }, 'person.headline'],
+    [(s) => { s.research[0].status = 'Peer reviewed'; }, 'research[0].status'],
+    [(s) => { s.research[0].status = 'accepted'; }, 'research[0].status'],
+    [(s) => { s.research[0].featured = 'yes'; }, 'research[0].featured'],
+    [(s) => { s.research[0].featured = true; }, 'research[0].summary'],
+    [(s) => { s.research[0].summary = ''; }, 'research[0].summary'],
+    [(s) => { s.researchIntro = ''; }, 'researchIntro'],
+    [(s) => { s.researchGroups = {}; }, 'researchGroups'],
+    [(s) => { s.researchGroups = [{ label: '', topics: ['X'] }]; }, 'researchGroups[0].label'],
+    [(s) => { s.researchGroups = [{ label: 'A', topics: [] }]; }, 'researchGroups[0].topics'],
+    [(s) => { s.researchGroups = [{ label: 'A', topics: [s.research[0].topic] }, { label: 'B', topics: [s.research[0].topic] }]; }, 'researchGroups[1].topics'],
+    [(s) => { s.researchGroups = [{ label: 'A', topics: ['Something else'] }]; }, 'research[0].topic'],
   ];
   for (const [mutate, fieldPath] of cases) {
     const site = validSite();

@@ -19,20 +19,22 @@ import {
 } from './parts.mjs';
 
 /**
- * The sections that will render for this site, in order, numbered from 01.
- * `intro` and `about` always render; `research`, `work`, `journeys` and `photos`
- * only when the site has something for them.
+ * The sections that will render for this site, in order, numbered from 00 for the intro.
+ * Work comes before research; the personal sections, journeys and photos, follow About.
+ * `intro`, `about` and `contact` always render; the others only when the site has
+ * something for them, so the numbers never skip.
  * @param {import('../content.mjs').Site} site
  * @returns {{ id: string, label: string | null, number: string }[]}
  */
 export function sectionsFor(site) {
   const sections = [
     { id: 'intro', label: null },
-    ...((site.research ?? []).length > 0 ? [{ id: 'research', label: 'RESEARCH' }] : []),
     ...(site.work.length > 0 ? [{ id: 'work', label: 'WORK' }] : []),
+    ...((site.research ?? []).length > 0 ? [{ id: 'research', label: 'RESEARCH' }] : []),
+    { id: 'about', label: 'ABOUT' },
     ...(site.journeys.length > 0 ? [{ id: 'journeys', label: 'JOURNEYS' }] : []),
     ...(site.photoGroups.length > 0 ? [{ id: 'photos', label: 'PHOTOS' }] : []),
-    { id: 'about', label: 'ABOUT' },
+    { id: 'contact', label: 'CONTACT' },
   ];
   return sections.map((section, index) => ({ ...section, number: sectionNumber(index) }));
 }
@@ -60,59 +62,129 @@ function introSheet(site) {
   return frames.length === 0 ? '' : `<ul class="contact-sheet intro-sheet">${frames.join('')}</ul>`;
 }
 
+/** The profile links as one line: "ORCID · LinkedIn · GitHub". */
+const profileLinks = (links) => links.map((link) => externalLink(link.url, link.label)).join(' · ');
+
+/** A `<dl>` row with a plain uppercase label. */
+const factRow = (name, value) => `<div><dt class="label">${escapeHtml(name.toUpperCase())}</dt><dd>${value}</dd></div>`;
+
+/** 00: who this is, what they work on, where they are now and how to reach them. */
 function renderIntro(site, section) {
   const { person } = site;
   const now = `${person.role ? `${escapeHtml(person.role)}, ` : ''}${affiliationLink(person)}`;
+  const links = site.links ?? [];
   return lines(
     panelOpen(section),
     `<p class="panel-number">${section.number}</p>`,
     `<h1 class="intro-name" id="intro-title">${escapeHtml(person.name)}</h1>`,
+    person.headline ? `<p class="intro-headline">${escapeHtml(person.headline)}</p>` : '',
     person.tagline ? `<p class="intro-tagline">${escapeHtml(person.tagline)}</p>` : '',
     '<dl class="facts">',
-    `<div><dt class="label">NOW</dt><dd>${now}</dd></div>`,
-    `<div><dt class="label">MAIL</dt><dd>${mailLink(person.email)}</dd></div>`,
+    factRow('Now', now),
+    factRow('Mail', mailLink(person.email)),
+    links.length > 0 ? factRow('Profiles', profileLinks(links)) : '',
     '</dl>',
     introSheet(site),
     '</section>',
   );
 }
 
-/** "arXiv 2610.30758" for an arXiv abstract link, otherwise "Paper". */
-function paperSource(url) {
-  const arxiv = /^https:\/\/arxiv\.org\/abs\/([^/?#]+?)(?:v\d+)?$/.exec(url);
-  return arxiv ? `arXiv ${arxiv[1]}` : 'Paper';
+/** The arXiv id of an arXiv abstract link ("2610.30758"), or null for any other link. */
+function arxivId(url) {
+  return /^https:\/\/arxiv\.org\/abs\/([^/?#]+?)(?:v\d+)?$/.exec(url)?.[1] ?? null;
 }
 
 /**
- * One paper: date, topic and the link to the paper as plain labels beside the title and
- * the authors. The title links to the paper too; the label is the link you can see.
+ * What a paper may say about where it stands: the checked `status` when set, otherwise
+ * "arXiv preprint" for an arXiv link, otherwise nothing. Never more than the record shows.
  */
-function renderPaper(site, paper) {
-  const meta = inline(plainDate(paper.date), plainLabel(paper.topic), paper.draft ? draftBadge() : '');
+function paperStatus(paper) {
+  if (paper.status) return paper.status;
+  return arxivId(paper.url) ? 'arXiv preprint' : null;
+}
+
+/** A labelled outward link; `name` is what a screen reader hears ("PDF: <title>"). */
+const outLink = (url, text, name) =>
+  `<a class="label" href="${escapeHtml(url)}"${name ? ` aria-label="${escapeHtml(name)}"` : ''}>${escapeHtml(text)} ${ARROW}</a>`;
+
+/**
+ * One paper: date, status and (in a mixed group) topic beside the title and authors, with
+ * the link to the paper under them. A selected paper adds its one-line summary and, for
+ * arXiv, the PDF and BibTeX. The title links to the paper too.
+ * @param {{ selected?: boolean, showTopic?: boolean }} options
+ */
+function renderPaper(site, paper, { selected = false, showTopic = false } = {}) {
+  const status = paperStatus(paper);
+  const meta = inline(
+    plainDate(paper.date),
+    status ? plainLabel(status) : '',
+    showTopic ? plainLabel(paper.topic) : '',
+    paper.draft ? draftBadge() : '',
+  );
   const authors = paper.authors
     .map((name) => (name === site.person.name ? `<strong>${escapeHtml(name)}</strong>` : escapeHtml(name)))
     .join(', ');
-  const url = escapeHtml(paper.url);
+  const id = arxivId(paper.url);
+  const links = [outLink(paper.url, id ? `arXiv ${id}`.toUpperCase() : 'PAPER')];
+  if (selected && id) {
+    links.push(
+      outLink(`https://arxiv.org/pdf/${id}`, 'PDF', `PDF: ${paper.title}`),
+      outLink(`https://arxiv.org/bibtex/${id}`, 'BIBTEX', `BibTeX: ${paper.title}`),
+    );
+  }
   return lines(
     '<li class="paper">',
     '<div class="row-side">',
     `<p class="meta">${meta}</p>`,
-    `<p class="paper-source"><a class="label" href="${url}">${escapeHtml(paperSource(paper.url).toUpperCase())} ${ARROW}</a></p>`,
+    `<p class="paper-source">${links.join(' ')}</p>`,
     '</div>',
-    `<h3 class="paper-title"><a href="${url}">${escapeHtml(paper.title)}</a></h3>`,
+    '<div class="paper-body">',
+    `<h4 class="paper-title"><a href="${escapeHtml(paper.url)}">${escapeHtml(paper.title)}</a></h4>`,
+    selected && paper.summary ? `<p class="paper-summary">${escapeHtml(paper.summary)}</p>` : '',
     `<p class="paper-authors">${authors}</p>`,
+    '</div>',
     '</li>',
   );
 }
 
-/** Papers newest first. */
+/** A titled list of papers inside the research section. */
+const paperGroup = (id, title, rows, extraClass = '') =>
+  lines(
+    `<section class="paper-group${extraClass ? ` ${extraClass}` : ''}" aria-labelledby="${id}">`,
+    `<h3 class="subhead" id="${id}">${escapeHtml(title)}</h3>`,
+    '<ol class="paper-list">',
+    ...rows,
+    '</ol>',
+    '</section>',
+  );
+
+/**
+ * 02: a short statement of what the papers are about, the selected papers, then every
+ * paper grouped by topic (newest first within a group). The full list always shows.
+ */
 function renderResearch(site, section) {
+  const papers = site.research;
+  const selected = papers.filter((paper) => paper.featured === true);
+  const groups = site.researchGroups ?? [{ label: 'All papers', topics: [...new Set(papers.map((paper) => paper.topic))] }];
+  const archive = groups
+    .map((group, i) => ({ group, i, rows: papers.filter((paper) => group.topics.includes(paper.topic)) }))
+    .filter(({ rows }) => rows.length > 0)
+    .map(({ group, i, rows }) =>
+      paperGroup(
+        `research-group-${i + 1}`,
+        group.label,
+        rows.map((paper) => renderPaper(site, paper, { showTopic: group.topics.length > 1 })),
+      ),
+    );
   return lines(
     panelOpen(section),
     panelHead(section),
-    '<ol class="paper-list">',
-    ...site.research.map((paper) => renderPaper(site, paper)),
-    '</ol>',
+    site.researchIntro ? `<p class="research-intro">${escapeHtml(site.researchIntro)}</p>` : '',
+    selected.length > 0
+      ? paperGroup('research-selected', 'Selected papers', selected.map((paper) => renderPaper(site, paper, { selected: true, showTopic: true })), 'paper-group-selected')
+      : '',
+    selected.length > 0 ? '<p class="archive-title label">All papers, by topic</p>' : '',
+    ...archive,
     '</section>',
   );
 }
@@ -188,20 +260,45 @@ function renderPhotos(site, section) {
   );
 }
 
+/**
+ * Facts in order, with consecutive facts that share a label under that label once:
+ * two degrees read as one EDUCATION row with two lines.
+ */
+function factRows(facts) {
+  const rows = [];
+  for (const fact of facts) {
+    const last = rows.at(-1);
+    if (last && last.label === fact.label) last.texts.push(fact.text);
+    else rows.push({ label: fact.label, texts: [fact.text] });
+  }
+  return rows.map(
+    ({ label, texts }) => `<div><dt class="label">${escapeHtml(label.toUpperCase())}</dt>${texts.map((text) => `<dd>${escapeHtml(text)}</dd>`).join('')}</div>`,
+  );
+}
+
+/** About: a few sentences, then the extra rows such as education. Contact details live in Contact. */
 function renderAbout(site, section) {
-  const { person } = site;
-  // The role and affiliation are in the intro; only the address is worth repeating here.
-  const rows = [
-    ['Mail', mailLink(person.email)],
-    ...(site.facts ?? []).map((fact) => [fact.label, escapeHtml(fact.text)]),
-    ...(site.links ?? []).map((link) => [link.label, externalLink(link.url, link.text)]),
-  ];
+  const facts = site.facts ?? [];
   return lines(
     panelOpen(section),
     panelHead(section),
     `<div class="about-text">${(site.about ?? []).map((paragraph) => `<p>${escapeHtml(paragraph)}</p>`).join('')}</div>`,
+    facts.length > 0 ? '<dl class="facts">' : '',
+    ...factRows(facts),
+    facts.length > 0 ? '</dl>' : '',
+    '</section>',
+  );
+}
+
+/** The last section: the address and every profile, then the colophon. */
+function renderContact(site, section) {
+  const { person } = site;
+  return lines(
+    panelOpen(section),
+    panelHead(section),
     '<dl class="facts contact">',
-    ...rows.map(([name, value]) => `<div><dt class="label">${escapeHtml(name.toUpperCase())}</dt><dd>${value}</dd></div>`),
+    factRow('Mail', mailLink(person.email)),
+    ...(site.links ?? []).map((link) => factRow(link.label, externalLink(link.url, link.text))),
     '</dl>',
     `<p class="colophon">© ${new Date().getFullYear()} ${escapeHtml(person.name)}</p>`,
     '</section>',
@@ -215,6 +312,7 @@ const RENDERERS = {
   journeys: renderJourneys,
   photos: renderPhotos,
   about: renderAbout,
+  contact: renderContact,
 };
 
 /**

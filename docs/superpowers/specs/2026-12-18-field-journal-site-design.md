@@ -115,3 +115,10 @@ These replace the matching lines above; the rest of this document stands as the 
 - **2026-12-19, after a design review** (see `2026-12-19-design-review.md`): brackets only on the masthead,
   section names and draft markers; visible links on papers; work titles are their links; About repeats only
   the email; labels a step larger.
+- **2026-12-19, portfolio refresh** (from the owner's brief `CLAUDE_CODE_TASK.md` and audit, kept outside the
+  repo): sections now run 00 Intro, 01 Work, 02 Research, 03 About, then Journeys and Photos, then Contact.
+  The intro carries a professional headline above the personal tagline and a row of profile links. Work
+  entries say the problem, then what the owner does on it, in two or three sentences with no customer names
+  or metrics. Research opens with a short statement, then three or four selected papers with summary, PDF
+  and BibTeX, then every paper grouped by topic. Each paper shows its status: `ARXIV PREPRINT` unless a
+  checked `status` says otherwise. Contact is its own section at the end; About keeps the prose and education.

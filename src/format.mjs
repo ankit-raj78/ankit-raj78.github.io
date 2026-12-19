@@ -42,10 +42,10 @@ export function readMinutes(html) {
 }
 
 /**
- * Zero-based index -> two-digit section number: 0 -> "01".
+ * Zero-based index -> two-digit section number: the intro is "00", the next section "01".
  * @param {number} index
  * @returns {string}
  */
 export function sectionNumber(index) {
-  return String(index + 1).padStart(2, '0');
+  return String(index).padStart(2, '0');
 }
