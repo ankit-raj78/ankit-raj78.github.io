@@ -71,47 +71,102 @@ const metaBefore = (html, headingClass, title) => {
   return html.match(pattern)?.[1];
 };
 
-test('public build of real content renders intro, work, about as 01-03', async () => {
-  const { outDir, pages } = await build(REAL, false);
-  assert.deepEqual(pages, ['index.html']);
-  const html = await read(outDir, 'index.html');
-  assert.deepEqual(sectionIds(html), ['intro', 'work', 'about']);
-  assert.deepEqual(panelNumbers(html), ['01', '02', '03']);
-  assert.deepEqual(mastheadTexts(html), ['[ WORK ]', '[ ABOUT ]']);
+let draftsOnly;
+/** A copy of the fixture in which every journey and every photo group is a draft. */
+function draftsOnlyContent() {
+  draftsOnly ??= tempDir('drafts-only-').then(async (dir) => {
+    await fs.cp(FIXTURE, dir, { recursive: true });
+    const file = path.join(dir, 'site.json');
+    const site = JSON.parse(await fs.readFile(file, 'utf8'));
+    for (const item of [...site.journeys, ...site.photoGroups]) item.draft = true;
+    await fs.writeFile(file, JSON.stringify(site, null, 2));
+    return dir;
+  });
+  return draftsOnly;
+}
+
+const bracketed = (sections) => sections.filter((s) => s.label).map((s) => `[ ${s.label} ]`);
+const numbered = (sections) => sections.map((_, index) => String(index + 1).padStart(2, '0'));
+
+// Tests that read the real content/ folder assert only what stays true as the owner publishes
+// journeys and photos, deletes the draft samples, or adds and removes work items. The exact
+// shapes (which sections, how many pages, frame counts) are asserted on the fixtures below.
+
+test('real content: builds show the sections the selected content implies, numbered in order', async () => {
+  for (const drafts of [false, true]) {
+    const selected = selectContent(await loadContent(REAL), { drafts });
+    const sections = sectionsFor(selected);
+    const { outDir, pages } = await build(REAL, drafts);
+    const html = await read(outDir, 'index.html');
+    const ids = sectionIds(html);
+
+    assert.deepEqual(ids, sections.map((s) => s.id), `drafts: ${drafts}`);
+    assert.deepEqual(panelNumbers(html), numbered(sections));
+    assert.deepEqual(mastheadTexts(html), bracketed(sections));
+    // Independent of sectionsFor: what must be there, and what is there only when there is content.
+    assert.deepEqual([ids[0], ids[1], ids.at(-1)], ['intro', 'work', 'about']);
+    assert.equal(ids.includes('journeys'), selected.journeys.length > 0);
+    assert.equal(ids.includes('photos'), selected.photoGroups.length > 0);
+    assert.equal(html.includes('intro-sheet'), selected.photoGroups.some((group) => group.photos.length > 0));
+    assert.deepEqual(pages, ['index.html', ...selected.journeys.map((j) => `journeys/${j.slug}.html`)]);
+    assert.equal(await exists(path.join(outDir, 'journeys')), selected.journeys.length > 0);
+    for (const asset of ['assets/css/site.css', 'assets/js/site.mjs']) {
+      assert.ok(await exists(path.join(outDir, asset)), asset);
+    }
+  }
+});
+
+test('real content: a public build has no draft label and no sample text', async () => {
+  const { outDir } = await build(REAL, false);
   for (const file of await htmlFiles(outDir)) {
     const text = await read(outDir, file);
     assert.ok(!text.includes('[ DRAFT ]'), `${file} has a draft label`);
     assert.ok(!/sample/i.test(text), `${file} mentions a sample`);
   }
-  assert.equal(await exists(path.join(outDir, 'journeys')), false);
   assert.equal(await exists(path.join(outDir, 'samples')), false);
-  assert.ok(!html.includes('intro-sheet'), 'no contact sheet without photos');
-  for (const asset of ['assets/css/site.css', 'assets/js/site.mjs']) {
-    assert.ok(await exists(path.join(outDir, asset)), asset);
+});
+
+test('real content: first screen carries name, affiliation and email', async () => {
+  for (const drafts of [false, true]) {
+    const { outDir } = await build(REAL, drafts);
+    const html = await read(outDir, 'index.html');
+    const start = html.indexOf('<section class="panel panel-intro"');
+    const end = html.indexOf('<section class="panel', start + 1);
+    const intro = html.slice(start, end);
+    for (const text of ['Ankit Raj', 'Scam AI', 'ankit@scam.ai']) assert.ok(intro.includes(text), text);
+    assert.ok(intro.includes('href="mailto:ankit@scam.ai"'));
+    assert.ok(intro.includes('href="https://scam.ai"'));
   }
 });
 
-test('first screen carries name, affiliation and email', async () => {
-  const { outDir } = await build(REAL, false);
+test('a public build with only draft journeys and photos renders intro, work, about as 01-03', async () => {
+  const { outDir, pages } = await build(await draftsOnlyContent(), false);
+  assert.deepEqual(pages, ['index.html']);
   const html = await read(outDir, 'index.html');
-  const start = html.indexOf('<section class="panel panel-intro"');
-  const end = html.indexOf('<section class="panel', start + 1);
-  const intro = html.slice(start, end);
-  for (const text of ['Ankit Raj', 'Scam AI', 'ankit@scam.ai']) assert.ok(intro.includes(text), text);
-  assert.ok(intro.includes('href="mailto:ankit@scam.ai"'));
-  assert.ok(intro.includes('href="https://scam.ai"'));
+  assert.deepEqual(sectionIds(html), ['intro', 'work', 'about']);
+  assert.deepEqual(panelNumbers(html), ['01', '02', '03']);
+  assert.deepEqual(mastheadTexts(html), ['[ WORK ]', '[ ABOUT ]']);
+  assert.ok(!html.includes('[ DRAFT ]'));
+  assert.ok(!html.includes('intro-sheet'), 'no contact sheet without photos');
+  assert.equal(await exists(path.join(outDir, 'journeys')), false);
+  assert.equal(await exists(path.join(outDir, 'photos')), false, 'draft images are not copied');
+  assert.ok(await exists(path.join(outDir, 'assets/css/site.css')));
 });
 
 test('drafts build renders five sections in order with bracket labels', async () => {
-  const { outDir, pages } = await build(REAL, true);
-  assert.deepEqual(pages, ['index.html', 'journeys/sample-journey-one.html', 'journeys/sample-journey-two.html']);
+  const { outDir, pages } = await build(FIXTURE, true);
+  assert.deepEqual(pages, [
+    'index.html',
+    'journeys/himalaya-trek.html',
+    'journeys/unfinished-trip.html',
+    'journeys/older-trip.html',
+  ]);
   const html = await read(outDir, 'index.html');
   assert.deepEqual(sectionIds(html), ['intro', 'work', 'journeys', 'photos', 'about']);
   assert.deepEqual(panelNumbers(html), ['01', '02', '03', '04', '05']);
   assert.deepEqual(mastheadTexts(html), ['[ WORK ]', '[ JOURNEYS ]', '[ PHOTOS ]', '[ ABOUT ]']);
   assert.ok(html.includes('[ DRAFT ]'));
-  assert.ok(html.includes('[ 05 FRAMES ]'));
-  assert.ok(html.includes('[ 03 FRAMES ]'));
+  assert.ok(html.includes('[ 03 FRAMES ]') && html.includes('[ 01 FRAME ]'));
   assert.ok(html.includes('id="place-1"') && html.includes('id="place-2"'));
   const ticks = [...html.matchAll(/<a class="ticks-major" href="#(\w+)" data-section="(\w+)">(\d+)<\/a>/g)];
   assert.deepEqual(
@@ -125,18 +180,29 @@ test('drafts build renders five sections in order with bracket labels', async ()
     ],
   );
   assert.equal((html.match(/class="ticks-minor"/g) ?? []).length, 20);
-  assert.equal((html.match(/<li class="frame">/g) ?? []).length, 2 + 8, 'two intro frames plus eight in the photo groups');
+  assert.equal((html.match(/<li class="frame">/g) ?? []).length, 2 + 4, 'two intro frames plus four in the photo groups');
 });
 
 test('sectionsFor numbers only the sections that render', async () => {
-  const site = await loadContent(REAL);
-  assert.deepEqual(sectionsFor(selectContent(site, { drafts: false })), [
+  const site = await loadContent(FIXTURE);
+  const all = [
+    { id: 'intro', label: null, number: '01' },
+    { id: 'work', label: 'WORK', number: '02' },
+    { id: 'journeys', label: 'JOURNEYS', number: '03' },
+    { id: 'photos', label: 'PHOTOS', number: '04' },
+    { id: 'about', label: 'ABOUT', number: '05' },
+  ];
+  assert.deepEqual(sectionsFor(selectContent(site, { drafts: false })), all);
+  assert.deepEqual(sectionsFor(selectContent(site, { drafts: true })), all);
+
+  const draftsOnly = await loadContent(await draftsOnlyContent());
+  assert.deepEqual(sectionsFor(selectContent(draftsOnly, { drafts: false })), [
     { id: 'intro', label: null, number: '01' },
     { id: 'work', label: 'WORK', number: '02' },
     { id: 'about', label: 'ABOUT', number: '03' },
   ]);
   assert.deepEqual(
-    sectionsFor(selectContent(site, { drafts: true })).map((s) => s.id),
+    sectionsFor(selectContent(draftsOnly, { drafts: true })).map((s) => s.id),
     ['intro', 'work', 'journeys', 'photos', 'about'],
   );
 });
@@ -147,7 +213,7 @@ test('every image is lazy with alt and dimensions, except the lead', async () =>
     const { outDir } = await build(contentDir, drafts);
     for (const file of await htmlFiles(outDir)) {
       const tags = imgTags(await read(outDir, file));
-      assert.ok(tags.length > 0, `${file} has images`);
+      if (contentDir === FIXTURE) assert.ok(tags.length > 0, `${file} has images`);
       const pageLeads = tags.filter((tag) => attributes(tag).class === 'lead');
       assert.equal(pageLeads.length, file.startsWith('journeys/') ? 1 : 0, `${file} lead count`);
       leads += pageLeads.length;
@@ -172,9 +238,9 @@ test('every image is lazy with alt and dimensions, except the lead', async () =>
 
 test('every internal link and asset resolves', async () => {
   const external = /^(https?:|mailto:|data:|\/\/)/;
-  let checked = 0;
   for (const [contentDir, drafts] of [[REAL, true], [REAL, false], [FIXTURE, true], [FIXTURE, false]]) {
     const { outDir } = await build(contentDir, drafts);
+    let checked = 0;
     for (const file of await htmlFiles(outDir)) {
       const html = await read(outDir, file);
       for (const [, url] of html.matchAll(/\s(?:href|src)="([^"]*)"/g)) {
@@ -191,8 +257,8 @@ test('every internal link and asset resolves', async () => {
         checked += 1;
       }
     }
+    assert.ok(checked > 0, `no internal links found in ${contentDir} (drafts: ${drafts})`);
   }
-  assert.ok(checked > 50, `checked ${checked} links`);
 });
 
 test('journey page shows tags, title, date and read time', async () => {
@@ -284,6 +350,8 @@ test('a public build leaves out drafts and their files', async () => {
   const html = await read(outDir, 'index.html');
   assert.ok(html.includes('[ 02 FRAMES ]'));
   assert.deepEqual(sectionIds(html), ['intro', 'work', 'journeys', 'photos', 'about']);
+  assert.deepEqual(panelNumbers(html), ['01', '02', '03', '04', '05']);
+  assert.deepEqual(mastheadTexts(html), ['[ WORK ]', '[ JOURNEYS ]', '[ PHOTOS ]', '[ ABOUT ]']);
 });
 
 test('a drafts build labels every draft item', async () => {
@@ -323,11 +391,11 @@ test('the intro contact sheet shows the first photo of up to three groups', asyn
 });
 
 test('the page head has fonts, stylesheet and search description', async () => {
-  const { outDir } = await build(REAL, false);
+  const { outDir } = await build(FIXTURE, false);
   const html = await read(outDir, 'index.html');
-  assert.ok(html.includes('<title>Ankit Raj</title>'));
+  assert.ok(html.includes('<title>Test Owner</title>'));
   assert.ok(html.includes('<html lang="en">'));
-  assert.match(html, /<meta name="description" content="[^"]*Ankit Raj[^"]*Software engineer[^"]*Scam AI[^"]*">/);
+  assert.ok(html.includes('<meta name="description" content="Test Owner · Engineer at Acme Labs">'));
   assert.ok(
     html.includes(
       '<meta name="claude:search" content="A personal site in a field-journal style: engineering work, travel writing and photographs, laid out as numbered sections that scroll sideways on desktop. Monospace labels in square brackets, hairline rules and a contact-sheet photo grid.">',
@@ -343,11 +411,12 @@ test('the page head has fonts, stylesheet and search description', async () => {
   assert.ok(html.includes('<link rel="stylesheet" href="assets/css/site.css">'));
   assert.ok(html.includes('<script type="module" src="assets/js/site.mjs"></script>'));
   assert.ok(html.includes('<body class="page-home">'));
-  assert.ok(html.includes(`<p class="colophon">© ${new Date().getFullYear()} Ankit Raj</p>`));
+  assert.ok(html.includes(`<p class="colophon">© ${new Date().getFullYear()} Test Owner</p>`));
   assert.ok(!html.includes('—'), 'no em dashes');
-  for (const row of ['[ NOW ]', '[ MAIL ]', '[ AFFILIATION ]', '[ ORCID ]', '[ LINKEDIN ]', '[ GITHUB ]', '[ SCROLL → ]']) {
+  for (const row of ['[ NOW ]', '[ MAIL ]', '[ AFFILIATION ]', '[ ORCID ]', '[ GITHUB ]', '[ SCROLL → ]']) {
     assert.ok(html.includes(row), row);
   }
+  assert.ok(!html.includes('[ LINKEDIN ]'), 'contact rows follow the links in the content');
 });
 
 test('outDir guard refuses dangerous targets', async () => {
@@ -400,9 +469,20 @@ test('the command line prints a summary line and exits 1 on a content error', as
   const out = await tempDir('cli-');
   const exec = (...args) => run(process.execPath, [cli, ...args], { cwd: REPO });
 
-  assert.equal((await exec('--out', out)).stdout, `Built 1 page to ${out} (drafts: off)\n`);
-  assert.equal((await exec('--drafts', '--out', out)).stdout, `Built 3 pages to ${out} (drafts: on)\n`);
+  // The real content may hold any number of journeys, so only the shape of the line is checked.
+  const summary = /^Built \d+ pages? to .+ \(drafts: (on|off)\)\n$/;
+  const real = await exec('--out', out);
+  assert.match(real.stdout, summary);
+  assert.match(real.stdout, /\(drafts: off\)\n$/);
+  const realDrafts = await exec('--drafts', '--out', out);
+  assert.match(realDrafts.stdout, summary);
+  assert.match(realDrafts.stdout, /\(drafts: on\)\n$/);
+
+  // Exact counts, and the singular "page", come from content with a known shape.
   assert.equal((await exec('--content', FIXTURE, '--out', out)).stdout, `Built 3 pages to ${out} (drafts: off)\n`);
+  assert.equal((await exec('--content', FIXTURE, '--drafts', '--out', out)).stdout, `Built 4 pages to ${out} (drafts: on)\n`);
+  const draftsOnly = await draftsOnlyContent();
+  assert.equal((await exec('--content', draftsOnly, '--out', out)).stdout, `Built 1 page to ${out} (drafts: off)\n`);
 
   const empty = await tempDir('empty-');
   await assert.rejects(

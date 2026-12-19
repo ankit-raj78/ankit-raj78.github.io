@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { loadContent, selectContent, ContentError } from '../src/content.mjs';
 
 const FRAME = '<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"><rect width="10" height="10"/></svg>';
@@ -68,26 +69,43 @@ const rejectsAt = (promise, fieldPath) =>
     return true;
   });
 
+// Tests that read the real content/ folder assert only what stays true as the owner publishes
+// journeys and photos, deletes the draft samples, or adds and removes work items. Exact counts
+// and the sort order are checked on content built in the tests below.
+const REAL = fileURLToPath(new URL('../content/', import.meta.url));
+
+const isDraft = (item) => item.draft === true;
+const allPhotos = (site) => site.photoGroups.flatMap((group) => group.photos);
+
 test('real content loads', async () => {
-  const site = await loadContent('content');
+  const site = await loadContent(REAL);
   assert.equal(site.person.name, 'Ankit Raj');
-  assert.equal(site.work.length, 5);
-  assert.ok(site.work.every((w) => w.url.startsWith('https://github.com/ankit-raj78/')));
-  assert.deepEqual(site.journeys.map((j) => j.date), ['2026-03-14', '2025-11-02']);
+  assert.ok(site.work.every((w) => w.url.startsWith('https://')));
+  const dates = site.journeys.map((j) => j.date);
+  assert.deepEqual(dates, [...dates].sort().reverse(), 'newest first');
   assert.ok(site.journeys.every((j) => typeof j.body === 'string' && j.body.length > 0));
 });
 
-test('public selection drops every draft', async () => {
-  const pub = selectContent(await loadContent('content'), { drafts: false });
-  assert.equal(pub.journeys.length, 0);
-  assert.equal(pub.photoGroups.length, 0);
-  assert.equal(pub.work.length, 5);
+test('public selection of real content has no draft item at any level', async () => {
+  const pub = selectContent(await loadContent(REAL), { drafts: false });
+  for (const item of [...pub.work, ...pub.journeys, ...pub.photoGroups, ...allPhotos(pub)]) {
+    assert.ok(!isDraft(item), `draft left in: ${JSON.stringify(item).slice(0, 80)}`);
+  }
+  assert.ok(pub.photoGroups.every((group) => group.photos.length > 0), 'no empty group is left');
 });
 
-test('drafts selection keeps samples', async () => {
-  const all = selectContent(await loadContent('content'), { drafts: true });
-  assert.equal(all.journeys.length, 2);
-  assert.equal(all.photoGroups.length, 2);
+test('drafts selection of real content keeps everything', async () => {
+  const site = await loadContent(REAL);
+  const pub = selectContent(site, { drafts: false });
+  const all = selectContent(site, { drafts: true });
+  assert.equal(all.work.length, site.work.length);
+  assert.equal(all.journeys.length, site.journeys.length);
+  assert.equal(all.photoGroups.length, site.photoGroups.length);
+  assert.equal(allPhotos(all).length, allPhotos(site).length);
+  assert.ok(all.work.length >= pub.work.length);
+  assert.ok(all.journeys.length >= pub.journeys.length);
+  assert.ok(all.photoGroups.length >= pub.photoGroups.length);
+  assert.ok(allPhotos(all).length >= allPhotos(pub).length);
 });
 
 test('draft photo inside a published group is removed, input untouched', () => {
@@ -115,6 +133,37 @@ test('a group left with no photos is dropped, and work and journey drafts go too
 test('a valid fixture loads', async () => {
   const site = await loadContent(await fixture(validSite()));
   assert.equal(site.journeys[0].body, '<p>Body.</p>');
+});
+
+test('journeys load newest first even when site.json lists them oldest first', async () => {
+  const site = validSite();
+  site.journeys = [
+    journey({ slug: 'a', date: '2024-06-01' }),
+    journey({ slug: 'b', date: '2025-11-02' }),
+    journey({ slug: 'c', date: '2026-03-14' }),
+  ];
+  const bodies = { a: '<p>A</p>', b: '<p>B</p>', c: '<p>C</p>' };
+  const loaded = await loadContent(await fixture(site, { bodies }));
+  assert.deepEqual(loaded.journeys.map((j) => j.date), ['2026-03-14', '2025-11-02', '2024-06-01']);
+  assert.deepEqual(loaded.journeys.map((j) => j.slug), ['c', 'b', 'a']);
+  assert.equal(loaded.journeys[0].body, '<p>C</p>');
+});
+
+test('selection counts, on content loaded from disk', async () => {
+  const site = validSite();
+  site.work = [{ ...site.work[0] }, { ...site.work[0], title: 'Draft work', draft: true }];
+  site.journeys = [journey({ slug: 'a', draft: true }), journey({ slug: 'b', date: '2025-11-02', draft: true })];
+  site.photoGroups = [
+    { place: 'A', draft: true, photos: [photo(), photo()] },
+    { place: 'B', draft: true, photos: [photo()] },
+  ];
+  const loaded = await loadContent(await fixture(site, { bodies: { a: '<p>A</p>', b: '<p>B</p>' } }));
+
+  const pub = selectContent(loaded, { drafts: false });
+  assert.deepEqual([pub.work.length, pub.journeys.length, pub.photoGroups.length], [1, 0, 0]);
+  const all = selectContent(loaded, { drafts: true });
+  assert.deepEqual([all.work.length, all.journeys.length, all.photoGroups.length], [2, 2, 2]);
+  assert.equal(all.photoGroups.flatMap((group) => group.photos).length, 3);
 });
 
 test('missing photo file names its path', async () => {
